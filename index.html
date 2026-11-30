@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karate Event Administration Management System</title>
+<style>
+:root{--navy:#14213d;--navy2:#1d3057;--red:#c1272d;--bg:#f4f6fa;--line:#dfe4ee;--tx:#1b2433;--mut:#66728a;--w:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+aside{position:fixed;inset:0 auto 0 0;width:236px;background:var(--navy);color:#fff;padding:18px 12px;overflow:auto}
+aside h1{font:700 16px/1.25 Georgia,serif;margin:0 8px 4px}aside small{display:block;margin:0 8px 16px;color:#9fb0d0}
+aside a{display:block;padding:9px 12px;margin:2px 0;border-radius:6px;color:#cfd8ea;text-decoration:none}
+aside a.on{background:var(--red);color:#fff}aside a:hover:not(.on){background:var(--navy2)}
+aside a.sub{padding-left:26px;font-size:14px}.grp{margin:14px 12px 4px;color:#9fb0d0;font-size:13px;border-top:1px solid var(--navy2);padding-top:10px}
+main{margin-left:236px;padding:24px;max-width:1100px}
+h2{font:700 22px Georgia,serif;margin:0 0 16px;color:var(--navy)}
+.card{background:var(--w);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat b{display:block;font-size:26px;color:var(--navy)}.stat span{color:var(--mut);font-size:13px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:var(--tx)}
+textarea{min-height:150px;resize:vertical}
+button{font:inherit;padding:8px 14px;border:0;border-radius:6px;background:var(--navy);color:#fff;cursor:pointer}
+button.r{background:var(--red)}button.g{background:#fff;color:var(--navy);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:150px}
+.pick{max-height:200px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px}
+.pick label{display:flex;gap:8px;align-items:center;margin:0;padding:3px;color:var(--tx);font-size:14px}.pick input{width:auto}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;background:#e8edf7;color:var(--navy);font-size:12px}
+.ex{font-family:Consolas,monospace;background:#f0f3f9;padding:2px 6px;border-radius:4px;color:var(--red)}
+.mut{color:var(--mut)}.empty{padding:20px;text-align:center;color:var(--mut)}
+#modal{display:none;position:fixed;inset:0;background:rgba(10,18,35,.6);overflow:auto;padding:20px;z-index:9}
+#modal .bar{max-width:800px;margin:0 auto 10px;display:flex;gap:8px;justify-content:flex-end}
+.sheet{background:#fff;color:#000;max-width:800px;margin:0 auto 16px;padding:40px 52px;font:14px/1.6 "Times New Roman",serif;min-height:900px}
+.kop{display:flex;gap:14px;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px;text-align:center}
+.kop img{height:64px}.kop div{flex:1}.kop h3{margin:0;font-size:17px}.kop p{margin:0;font-size:12px}
+.sheet .meta td{padding:0 6px 0 0;border:0}.sheet .body{white-space:pre-wrap;text-align:justify;margin:14px 0}
+.ttd{margin-left:55%;text-align:center;margin-top:24px}
+@media(max-width:760px){aside{position:static;width:auto}main{margin:0;padding:14px}.sheet{padding:20px}}
+@media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#modal{position:static;background:none;padding:0;display:block!important}
+#printArea{position:absolute;left:0;top:0;width:100%}.sheet{margin:0;max-width:none;page-break-after:always;min-height:0}}
+</style>
+</head>
+<body>
+<aside>
+<h1>Karate Event Administration</h1><small>Sistem manajemen sekretariat</small>
+<nav id="nav"></nav>
+</aside>
+<main id="app"></main>
+<div id="modal"><div class="bar"><button class="r" onclick="window.print()">Cetak / Simpan PDF</button><button class="g" onclick="closeM()">Tutup</button></div><div id="printArea"></div></div>
+
+<script>
+const TYPES=["Surat Undangan","Surat Pemberitahuan","Surat Permohonan Izin","Surat Permohonan Dukungan","Surat Permohonan Sponsor","Surat Tugas","Surat Keputusan","Surat Peminjaman Fasilitas","Surat Rekomendasi","Surat Ucapan Terima Kasih","Surat Pengantar","Surat Balasan","Surat Laporan","Berita Acara","Surat Keterangan","Surat Lainnya"];
+const CTYPES=["Pengurus","Panitia","Atlet","Kontingen","Dojo/Perguruan","Pelatih","Official","Wasit/Juri","Tamu Undangan","Sponsor"];
+const ROM=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
+const DEF={fmt:"{no}/{kode}/KEJ/{romawi}/{tahun}",kode:"",pad:3,counter:{}};
+const NAV=[["dashboard","Dashboard"],["contacts","Master Data"],["committee","Kepanitiaan"],["letters","Buat Surat"],["history","Riwayat Surat"]];
+const SUB=[["events","Kejuaraan"],["kop","Kop Surat"],["numbering","Nomor Surat"],["signs","Tanda Tangan & Stempel"],["drive","Google Drive"]];
+let db={events:[],active:null,contacts:[],letters:[],cfg:{},com:[]};
+try{const s=localStorage.getItem("eams");if(s)db=JSON.parse(s)}catch(e){}
+db.com=db.com||[];
+const save=()=>{try{localStorage.setItem("eams",JSON.stringify(db))}catch(e){alert("Penyimpanan browser penuh atau diblokir. Ekspor data Anda.")}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const ev=()=>db.events.find(e=>e.id===db.active);
+const fdate=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";
+const defCode=t=>t.replace(/^Surat /,"").split(/\s+/).map(w=>w[0]).join("").toUpperCase().slice(0,4);
+function cfgOf(t){const e=db.active;db.cfg[e]=db.cfg[e]||{};if(!db.cfg[e][t])db.cfg[e][t]={...DEF,kode:defCode(t),counter:{}};return db.cfg[e][t]}
+function build(c,n,date){const d=new Date(date+"T00:00");
+ return c.fmt.replace(/{no}/g,String(n).padStart(c.pad,"0")).replace(/{kode}/g,c.kode).replace(/{bulan}/g,String(d.getMonth()+1).padStart(2,"0")).replace(/{romawi}/g,ROM[d.getMonth()+1]).replace(/{tahun}/g,d.getFullYear())}
+function nextNo(t,date){const c=cfgOf(t),y=new Date(date+"T00:00").getFullYear();return build(c,(c.counter[y]||0)+1,date)}
+function takeNo(t,date){const c=cfgOf(t),y=new Date(date+"T00:00").getFullYear();c.counter[y]=(c.counter[y]||0)+1;return build(c,c.counter[y],date)}
+const today=()=>new Date().toISOString().slice(0,10);
+
+function nav(){const h=location.hash.slice(1)||"dashboard";const a=(k,v,c="")=>`<a href="#${k}" class="${c} ${h===k?"on":""}">${v}</a>`;$("#nav").innerHTML=NAV.map(([k,v])=>a(k,v)).join("")+`<div class="grp">Pengaturan</div>`+SUB.map(([k,v])=>a(k,v,"sub")).join("");return h}
+function route(){const h=nav();if(!db.active&&h!=="events"){location.hash="events";return}
+ ({dashboard,events,contacts,committee,kop:kopPage,letters,history,numbering,signs,drive:drivePage}[h]||dashboard)()}
+addEventListener("hashchange",route);
+
+function dashboard(){const e=ev(),ls=db.letters.filter(l=>l.ev===db.active),cs=db.contacts.filter(c=>c.ev===db.active);
+ const days=e&&e.date?Math.ceil((new Date(e.date+"T00:00")-new Date())/864e5):null;
+ $("#app").innerHTML=`<h2>${esc(e.name)}</h2><div class="grid">
+ <div class="card stat"><b>${db.events.length}</b><span>Total kejuaraan</span></div>
+ <div class="card stat"><b>${ls.length}</b><span>Surat dibuat</span></div>
+ <div class="card stat"><b>${ls.filter(l=>l.status==="Terkirim").length}</b><span>Surat terkirim</span></div>
+ <div class="card stat"><b>${cs.length}</b><span>Data master</span></div>
+ <div class="card stat"><b>${days===null?"-":days>=0?days+" hari":"Selesai"}</b><span>Menuju pelaksanaan</span></div></div>
+ <div class="card"><b>${esc(e.place||"")}</b><div class="mut">${fdate(e.date)} · Ketua: ${esc(e.chair||"-")} · Sekretaris: ${esc(e.sec||"-")}</div></div>`}
+
+function events(){const rows=db.events.map(e=>`<tr><td>${esc(e.name)}${e.id===db.active?' <span class="tag">aktif</span>':""}</td><td>${fdate(e.date)}</td><td>${esc(e.place)}</td><td><button class="g" onclick="setActive('${e.id}')">Pilih</button> <button class="g" onclick="delEvent('${e.id}')">Hapus</button></td></tr>`).join("");
+ $("#app").innerHTML=`<h2>Pengaturan › Kejuaraan</h2><div class="card"><div class="row">
+ <div><label>Nama kejuaraan</label><input id="en"></div><div><label>Organisasi penyelenggara</label><input id="eo"></div>
+ <div><label>Tanggal pelaksanaan</label><input id="ed" type="date"></div><div><label>Tempat</label><input id="ep"></div></div>
+ <div class="row"><div><label>Ketua panitia</label><input id="ec"></div><div><label>Sekretaris</label><input id="es"></div>
+ <div><label>Alamat sekretariat / kontak</label><input id="ea"></div><div><label>Logo (opsional)</label><input id="el" type="file" accept="image/*"></div></div>
+ <p><button class="r" onclick="addEvent()">Simpan kejuaraan</button></p></div>
+ <div class="card">${rows?`<table><tr><th>Nama</th><th>Tanggal</th><th>Tempat</th><th></th></tr>${rows}</table>`:'<div class="empty">Belum ada kejuaraan. Isi formulir di atas untuk memulai.</div>'}</div>`}
+function addEvent(){const name=$("#en").value.trim();if(!name){alert("Nama kejuaraan wajib diisi.");return}
+ const f=$("#el").files[0],mk=logo=>{const e={id:uid(),name,org:$("#eo").value,date:$("#ed").value,place:$("#ep").value,chair:$("#ec").value,sec:$("#es").value,addr:$("#ea").value,logo};db.events.push(e);db.active=e.id;save();location.hash="dashboard";route()};
+ if(f){if(f.size>300000){alert("Logo maksimal 300 KB.");return}const r=new FileReader();r.onload=()=>mk(r.result);r.readAsDataURL(f)}else mk("")}
+function setActive(id){db.active=id;save();route()}
+function delEvent(id){if(!confirm("Hapus kejuaraan beserta seluruh datanya?"))return;db.events=db.events.filter(e=>e.id!==id);db.contacts=db.contacts.filter(c=>c.ev!==id);db.letters=db.letters.filter(l=>l.ev!==id);db.com=db.com.filter(c=>c.ev!==id);delete db.cfg[id];if(db.active===id)db.active=db.events[0]?.id||null;save();route()}
+
+let cf="";
+function contacts(){const list=db.contacts.filter(c=>c.ev===db.active&&(!cf||c.type===cf));
+ $("#app").innerHTML=`<h2>Master Data</h2><div class="card"><div class="row">
+ <div><label>Jenis</label><select id="ct">${CTYPES.map(t=>`<option>${t}</option>`).join("")}</select></div>
+ <div><label>Nama</label><input id="cn"></div><div><label>Alamat / instansi</label><input id="ca"></div><div><label>Kontak</label><input id="cc"></div>
+ <div style="flex:0"><button class="r" onclick="addC()">Tambah</button></div></div></div>
+ <div class="card"><label>Saring jenis</label><select onchange="cf=this.value;contacts()"><option value="">Semua</option>${CTYPES.map(t=>`<option ${t===cf?"selected":""}>${t}</option>`).join("")}</select>
+ ${list.length?`<table><tr><th>Nama</th><th>Jenis</th><th>Alamat</th><th>Kontak</th><th></th></tr>${list.map(c=>`<tr><td>${esc(c.name)}</td><td><span class="tag">${c.type}</span></td><td>${esc(c.addr)}</td><td>${esc(c.contact)}</td><td><button class="g" onclick="delC('${c.id}')">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada data. Tambahkan dojo, panitia, atau tamu undangan.</div>'}
+ <p><button class="g" onclick="exportCSV()">Ekspor CSV</button></p></div>`}
+function addC(){const n=$("#cn").value.trim();if(!n){alert("Nama wajib diisi.");return}db.contacts.push({id:uid(),ev:db.active,type:$("#ct").value,name:n,addr:$("#ca").value,contact:$("#cc").value});save();contacts()}
+function delC(id){if(confirm("Hapus data ini?")){db.contacts=db.contacts.filter(c=>c.id!==id);save();contacts()}}
+function exportCSV(){const q=v=>`"${String(v||"").replace(/"/g,'""')}"`;const rows=[["Jenis","Nama","Alamat","Kontak"],...db.contacts.filter(c=>c.ev===db.active).map(c=>[c.type,c.name,c.addr,c.contact])];
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));a.download="master-data.csv";a.click()}
+
+const TPL=t=>`Dengan hormat,\n\nSehubungan dengan penyelenggaraan {{kejuaraan}} yang akan dilaksanakan pada {{tanggal_event}} bertempat di {{tempat}}, bersama ini kami sampaikan ${t.toLowerCase()} kepada {{penerima}}.\n\n[Isi pokok surat]\n\nDemikian surat ini kami sampaikan. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.`;
+function letters(){const cs=db.contacts.filter(c=>c.ev===db.active),e=ev();
+ $("#app").innerHTML=`<h2>Buat Surat</h2><div class="card"><div class="row">
+ <div><label>Jenis surat</label><select id="lt" onchange="$('#lb').value=TPL(this.value);prev()">${TYPES.map(t=>`<option>${t}</option>`).join("")}</select></div>
+ <div><label>Tanggal surat</label><input id="ld" type="date" value="${today()}" onchange="prev()"></div>
+ <div><label>Nomor berikutnya</label><div class="ex" id="ln"></div></div></div>
+ <div class="row"><div><label>Perihal</label><input id="lp"></div><div><label>Lampiran</label><input id="ll" value="-"></div></div>
+ <label>Isi surat (variabel: {{penerima}} {{alamat}} {{kejuaraan}} {{tanggal_event}} {{tempat}})</label><textarea id="lb">${esc(TPL(TYPES[0]))}</textarea>
+ <div class="row"><div><label>Penandatangan</label><select id="ls"><option value="k">Ketua Acara — ${esc(e.chair||"belum diisi")}</option><option value="s" selected>Sekretaris — ${esc(e.sec||"belum diisi")}</option></select></div><div><label>Pada surat</label><label style="color:var(--tx)"><input style="width:auto" id="lt1" type="checkbox" checked> Tanda tangan</label><label style="color:var(--tx)"><input style="width:auto" id="lt2" type="checkbox" checked> Stempel</label></div></div>
+ <label>Penerima (pilih lebih dari satu untuk membuat surat massal)</label>
+ <div class="pick">${cs.length?`<label><input type="checkbox" onchange="document.querySelectorAll('.rc').forEach(x=>x.checked=this.checked)"> <b>Pilih semua</b></label>`+cs.map(c=>`<label><input class="rc" type="checkbox" value="${c.id}"> ${esc(c.name)} <span class="tag">${c.type}</span></label>`).join(""):'<div class="empty">Tambahkan penerima di menu Master Data.</div>'}</div>
+ <p><button class="r" onclick="gen()">Buat dan pratinjau</button></p></div>`;prev()}
+function prev(){const t=$("#lt")?.value;if(t)$("#ln").textContent=nextNo(t,$("#ld").value||today())}
+function fill(s,c,e){return s.replace(/{{penerima}}/g,c.name).replace(/{{alamat}}/g,c.addr||"").replace(/{{kejuaraan}}/g,e.name).replace(/{{tanggal_event}}/g,fdate(e.date)||"[tanggal]").replace(/{{tempat}}/g,e.place||"[tempat]")}
+function gen(){const ids=[...document.querySelectorAll(".rc:checked")].map(x=>x.value);if(!ids.length){alert("Pilih minimal satu penerima.");return}
+ const t=$("#lt").value,d=$("#ld").value||today(),e=ev(),made=[];
+ if(ids.length>1&&!confirm(`Membuat ${ids.length} surat. Nomor akan terpakai berurutan. Lanjutkan?`))return;
+ ids.forEach(id=>{const c=db.contacts.find(x=>x.id===id);made.push({id:uid(),ev:db.active,type:t,no:takeNo(t,d),date:d,rcpt:c.name,addr:c.addr,perihal:$("#lp").value,lamp:$("#ll").value,body:fill($("#lb").value,c,e),sk:$("#ls").value,signer:$("#ls").value==="k"?e.chair:e.sec,jabatan:$("#ls").value==="k"?"Ketua Panitia":"Sekretaris",useTtd:$("#lt1").checked,useStp:$("#lt2").checked,status:"Draft"})});
+ db.letters.push(...made);save();show(made);prev()}
+function sheet(l){const e=ev()||{},sg=e.sig||{},k=l.sk==="k"?"ketua":"sek";return `<div class="sheet">${kopHtml(e,l.type)}
+ <table class="meta"><tr><td>Nomor</td><td>: ${esc(l.no)}</td><td style="text-align:right">${esc(fdate(l.date))}</td></tr><tr><td>Lampiran</td><td colspan="2">: ${esc(l.lamp)}</td></tr><tr><td>Perihal</td><td colspan="2">: <b>${esc(l.perihal||l.type)}</b></td></tr></table>
+ <p>Kepada Yth.<br><b>${esc(l.rcpt)}</b><br>${esc(l.addr||"")}</p><div class="body">${esc(l.body)}</div>
+ <div class="ttd">${esc(l.jabatan)}<div style="height:90px;position:relative">${l.useTtd&&sg[k]?`<img src="${sg[k].img}" alt="" style="position:absolute;left:50%;top:4px;height:78px;transform:translateX(-50%)">`:""}${l.useStp&&sg.stempel?`<img src="${sg.stempel.img}" alt="" style="position:absolute;left:8%;top:2px;height:84px;opacity:.85">`:""}</div><u><b>${esc(l.signer)}</b></u></div></div>`}
+function show(ls){$("#printArea").innerHTML=ls.map(sheet).join("");$("#modal").style.display="block"}
+function closeM(){$("#modal").style.display="none"}
+
+function history(){const ls=db.letters.filter(l=>l.ev===db.active).reverse();
+ $("#app").innerHTML=`<h2>Riwayat Surat</h2><div class="card">${ls.length?`<table><tr><th>Nomor</th><th>Jenis</th><th>Penerima</th><th>Status</th><th></th></tr>${ls.map(l=>`<tr><td>${esc(l.no)}</td><td>${l.type}</td><td>${esc(l.rcpt)}</td>
+ <td><select onchange="setSt('${l.id}',this.value)">${["Draft","Disetujui","Terkirim"].map(s=>`<option ${s===l.status?"selected":""}>${s}</option>`).join("")}</select></td>
+ <td><button class="g" onclick="viewL('${l.id}')">Lihat</button> <button class="g" onclick="dupL('${l.id}')">Duplikat</button> <button class="g" onclick="delL('${l.id}')">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada surat.</div>'}</div>`}
+function setSt(id,s){db.letters.find(l=>l.id===id).status=s;save()}
+function viewL(id){show([db.letters.find(l=>l.id===id)])}
+function dupL(id){const o=db.letters.find(l=>l.id===id);db.letters.push({...o,id:uid(),no:takeNo(o.type,o.date),status:"Draft"});save();history()}
+function delL(id){if(confirm("Hapus surat ini? Nomor surat tidak akan dipakai ulang.")){db.letters=db.letters.filter(l=>l.id!==id);save();history()}}
+
+function numbering(){$("#app").innerHTML=`<h2>Pengaturan › Nomor Surat</h2>
+ <div class="card"><p class="mut">Atur format per jenis surat untuk kejuaraan ini. Token: <span class="ex">{no}</span> urutan, <span class="ex">{kode}</span> kode surat, <span class="ex">{bulan}</span> bulan angka, <span class="ex">{romawi}</span> bulan romawi, <span class="ex">{tahun}</span> tahun. Urutan dihitung terpisah tiap jenis surat dan tiap tahun.</p>
+ <table><tr><th>Jenis surat</th><th>Format</th><th>Kode</th><th>Digit</th><th>Contoh nomor berikutnya</th></tr>
+ ${TYPES.map((t,i)=>{const c=cfgOf(t);return `<tr><td>${t}</td><td><input value="${esc(c.fmt)}" onchange="setCfg(${i},'fmt',this.value)"></td><td><input style="width:80px" value="${esc(c.kode)}" onchange="setCfg(${i},'kode',this.value)"></td>
+ <td><input style="width:64px" type="number" min="1" max="6" value="${c.pad}" onchange="setCfg(${i},'pad',+this.value)"></td><td><span class="ex" id="x${i}">${esc(nextNo(t,today()))}</span></td></tr>`}).join("")}</table></div>`;save()}
+function setCfg(i,k,v){const t=TYPES[i],c=cfgOf(t);c[k]=v;save();$("#x"+i).textContent=nextNo(t,today())}
+
+const SIGS=[["ketua","Tanda tangan Ketua Acara"],["sek","Tanda tangan Sekretaris"],["stempel","Stempel / cap resmi"]];
+function shrink(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const k=Math.min(1,500/i.width),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/png"))};i.onerror=()=>no(new Error("File bukan gambar yang valid."));i.src=r.result};r.readAsDataURL(f)})}
+function signs(){const e=ev();e.sig=e.sig||{};
+ $("#app").innerHTML=`<h2>Pengaturan › Tanda Tangan &amp; Stempel</h2><div class="card"><p class="mut">Unggah gambar PNG/JPG (latar putih atau transparan). Gambar diperkecil otomatis dan disimpan di browser. Jika Google Drive terhubung, salinannya juga diunggah ke <span class="ex">KarateEAMS/${esc(e.name)}/Tanda Tangan</span>. Status Drive: <b>${tok?"terhubung":"belum terhubung"}</b> (menu Pengaturan › Google Drive).</p></div><div class="grid">`+SIGS.map(([k,t])=>{const s=e.sig[k];return `<div class="card"><b>${t}</b><div style="height:110px;display:flex;align-items:center;justify-content:center;background:#f0f3f9;border-radius:6px;margin:8px 0">${s?`<img src="${s.img}" alt="" style="max-height:100px;max-width:100%">`:'<span class="mut">Belum ada</span>'}</div><input type="file" accept="image/*" onchange="upSig('${k}',this.files[0])">${s?`<p class="mut">${s.drive?"Tersimpan di Drive":"Hanya di browser"}</p><button class="g" onclick="rmSig('${k}')">Hapus</button>`:""}</div>`}).join("")+"</div>"}
+async function upSig(k,f){if(!f)return;const e=ev();e.sig=e.sig||{};
+ try{const img=await shrink(f);e.sig[k]={img,drive:""};save()}catch(x){alert(x.message);return}
+ if(tok){try{const r=await upDrive(k+"-"+Date.now()+".png",e.sig[k].img);e.sig[k].drive=r.id;save()}catch(x){alert("Tersimpan di browser, tetapi gagal diunggah ke Drive: "+x.message+". Hubungkan ulang Drive lalu unggah lagi.")}}
+ else alert("Tersimpan di browser. Drive belum terhubung, jadi file belum masuk ke Google Drive.");
+ signs()}
+function rmSig(k){if(!confirm("Hapus gambar ini dari aplikasi? File di Google Drive tidak ikut terhapus."))return;delete ev().sig[k];save();signs()}
+
+let tok=null;
+function loadGIS(){return new Promise((ok,no)=>{if(window.google&&google.accounts)return ok();const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=ok;s.onerror=()=>no(new Error("Gagal memuat layanan login Google. Periksa koneksi internet."));document.head.appendChild(s)})}
+async function gapi(u,o={}){const r=await fetch(u,{...o,headers:{...(o.headers||{}),Authorization:"Bearer "+tok}});if(!r.ok){if(r.status===401)tok=null;throw new Error("Drive "+r.status)}return r.json()}
+async function folder(name,parent){const q=`name='${name.replace(/'/g,"\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parent?` and '${parent}' in parents`:"");
+ const j=await gapi("https://www.googleapis.com/drive/v3/files?fields=files(id)&q="+encodeURIComponent(q));if(j.files[0])return j.files[0].id;
+ return(await gapi("https://www.googleapis.com/drive/v3/files?fields=id",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder",parents:parent?[parent]:undefined})})).id}
+async function upDrive(name,dataUrl){const root=await folder("KarateEAMS"),ef=await folder(ev().name,root),tf=await folder("Tanda Tangan",ef);
+ const fd=new FormData();fd.append("metadata",new Blob([JSON.stringify({name,parents:[tf]})],{type:"application/json"}));fd.append("file",await(await fetch(dataUrl)).blob());
+ return gapi("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",body:fd})}
+async function driveConnect(){const id=$("#gid").value.trim();if(!id){alert("Isi Client ID terlebih dahulu.");return}db.gid=id;save();
+ if(location.protocol==="file:"){alert("Login Google tidak bisa dari file lokal. Jalankan lewat http://localhost atau hosting seperti Vercel, lalu daftarkan alamatnya di Google Cloud.");return}
+ try{await loadGIS();google.accounts.oauth2.initTokenClient({client_id:id,scope:"https://www.googleapis.com/auth/drive.file",callback:r=>{if(r.error){alert("Gagal terhubung: "+r.error);return}tok=r.access_token;drivePage()}}).requestAccessToken()}catch(x){alert(x.message)}}
+function drivePage(){$("#app").innerHTML=`<h2>Pengaturan › Google Drive</h2><div class="card"><p>Status: <b>${tok?"terhubung":"belum terhubung"}</b></p>
+ <label>OAuth Client ID (tipe Web application)</label><input id="gid" value="${esc(db.gid||"")}" placeholder="xxxx.apps.googleusercontent.com">
+ <p><button class="r" onclick="driveConnect()">${tok?"Hubungkan ulang":"Hubungkan Google Drive"}</button></p>
+ <p class="mut">Cara: (1) buka Google Cloud Console, buat proyek, aktifkan Google Drive API. (2) Atur OAuth consent screen. (3) Buat OAuth Client ID tipe Web application, isi Authorized JavaScript origins dengan alamat aplikasi ini (misalnya http://localhost:5173 atau domain Vercel Anda). (4) Tempel Client ID di sini. Hanya Client ID yang dipakai, tanpa Client Secret. Aplikasi hanya dapat mengakses file yang dibuatnya sendiri (scope drive.file), dan sesi login hilang saat halaman dimuat ulang.</p></div>`}
+
+function kopOf(e,t){const k=e.kop||{};const d={l1:e.org||e.name||"",l2:e.org?e.name:"",l3:e.addr||"",showL:true,showR:false,line:"double",align:"center",...(k.def||{})};return k.t&&k.t[t]?{...d,...k.t[t]}:d}
+function kopHtml(e,t){const k=kopOf(e,t),L=k.showL&&e.logo?`<img src="${e.logo}" alt="">`:"",R=k.showR&&e.kop&&e.kop.logoR?`<img src="${e.kop.logoR}" alt="">`:"";
+ const ln=k.line==="double"?"3px double #000":k.line==="single"?"2px solid #000":"0";
+ return `<div class="kop" style="text-align:${k.align};border-bottom:${ln}">${L}<div><h3>${esc((k.l1||"").toUpperCase())}</h3>${k.l2?`<p style="font-weight:600">${esc(k.l2)}</p>`:""}<p style="white-space:pre-line">${esc(k.l3)}</p></div>${R}</div>`}
+let kopSel="";
+function kopTarget(){const e=ev();e.kop=e.kop||{};e.kop.def=e.kop.def||{};e.kop.t=e.kop.t||{};return kopSel?e.kop.t[kopSel]:e.kop.def}
+function kopPage(){const e=ev();kopTarget();const own=!kopSel||!!e.kop.t[kopSel],k=kopOf(e,kopSel),dis=own?"":"disabled";
+ $("#app").innerHTML=`<h2>Pengaturan › Kop Surat</h2><div class="card"><label>Berlaku untuk</label>
+ <select onchange="kopSel=this.value;kopPage()"><option value="">Semua surat (kop standar)</option>${TYPES.map(t=>`<option ${t===kopSel?"selected":""} value="${t}">${t}${e.kop.t[t]?" — kop khusus":""}</option>`).join("")}</select>
+ ${kopSel?`<label style="color:var(--tx)"><input style="width:auto" type="checkbox" ${own?"checked":""} onchange="kopCustom(this.checked)"> Pakai kop khusus untuk ${kopSel} (jika mati, memakai kop standar)</label>`:""}
+ <div class="row"><div><label>Baris 1 (nama organisasi)</label><input ${dis} value="${esc(k.l1)}" onchange="setKop('l1',this.value)"></div><div><label>Baris 2 (nama kejuaraan)</label><input ${dis} value="${esc(k.l2)}" onchange="setKop('l2',this.value)"></div></div>
+ <label>Alamat dan kontak (boleh beberapa baris)</label><textarea ${dis} style="min-height:60px" onchange="setKop('l3',this.value)">${esc(k.l3)}</textarea>
+ <div class="row"><div><label>Perataan teks</label><select ${dis} onchange="setKop('align',this.value)">${[["center","Tengah"],["left","Kiri"]].map(([v,t])=>`<option value="${v}" ${k.align===v?"selected":""}>${t}</option>`).join("")}</select></div>
+ <div><label>Garis bawah</label><select ${dis} onchange="setKop('line',this.value)">${[["double","Ganda"],["single","Tunggal"],["none","Tanpa garis"]].map(([v,t])=>`<option value="${v}" ${k.line===v?"selected":""}>${t}</option>`).join("")}</select></div>
+ <div><label>Logo</label><label style="color:var(--tx)"><input style="width:auto" type="checkbox" ${dis} ${k.showL?"checked":""} onchange="setKop('showL',this.checked)"> Logo kiri (logo kejuaraan)</label><label style="color:var(--tx)"><input style="width:auto" type="checkbox" ${dis} ${k.showR?"checked":""} onchange="setKop('showR',this.checked)"> Logo kanan</label></div></div>
+ <label>Logo kanan (dipakai semua kop)</label><input type="file" accept="image/*" onchange="upKopLogo(this.files[0])"> ${e.kop.logoR?'<button class="g" onclick="delete ev().kop.logoR;save();kopPage()">Hapus logo kanan</button>':""}
+ <p class="mut">Logo kiri diambil dari menu Kejuaraan. Pratinjau:</p><div class="sheet" style="min-height:0;padding:20px 30px;border:1px solid var(--line)">${kopHtml(e,kopSel)}<p class="mut" style="font-style:italic">(isi surat)</p></div></div>`}
+function setKop(f,v){kopTarget()[f]=v;save();kopPage()}
+function kopCustom(on){const e=ev();if(on)e.kop.t[kopSel]={...kopOf(e,"")};else delete e.kop.t[kopSel];save();kopPage()}
+async function upKopLogo(f){if(!f)return;try{kopTarget();ev().kop.logoR=await shrink(f);save();kopPage()}catch(x){alert(x.message)}}
+
+const BID=["Pelindung","Penasihat","Pimpinan Panitia","Sekretariat","Bendahara & Keuangan","Pertandingan","Perwasitan","Acara","Humas & Publikasi","Konsumsi","Perlengkapan","Keamanan","Kesehatan","Dokumentasi","Sponsorship"];
+const JAB=["Pelindung","Penasihat","Ketua Panitia","Wakil Ketua","Sekretaris","Wakil Sekretaris","Bendahara","Koordinator","Anggota"];
+const ix=(a,v)=>{const i=a.indexOf(v);return i<0?99:i};
+function groupedCom(){const g={};db.com.filter(c=>c.ev===db.active).sort((x,y)=>ix(BID,x.bidang)-ix(BID,y.bidang)||ix(JAB,x.jabatan)-ix(JAB,y.jabatan)).forEach(c=>(g[c.bidang]=g[c.bidang]||[]).push(c));return g}
+function committee(){const g=groupedCom(),pc=db.contacts.filter(c=>c.ev===db.active&&["Panitia","Pengurus"].includes(c.type)),opt=a=>a.map(x=>`<option value="${esc(x)}">`).join("");
+ $("#app").innerHTML=`<h2>Kepanitiaan</h2><div class="card"><div class="row">
+ <div><label>Bidang / seksi</label><input id="pb" list="bl" placeholder="mis. Pertandingan"></div><div><label>Jabatan</label><input id="pj" list="jl" value="Anggota"></div>
+ <div><label>Nama</label><input id="pn" list="nl" placeholder="ketik atau pilih dari Master Data"></div><div><label>Kontak</label><input id="pk"></div>
+ <div style="flex:0"><button class="r" onclick="addCom()">Tambah</button></div></div>
+ <datalist id="bl">${opt(BID)}</datalist><datalist id="jl">${opt(JAB)}</datalist><datalist id="nl">${opt(pc.map(c=>c.name))}</datalist>
+ <p class="mut">Jabatan Ketua Panitia dan Sekretaris pada bidang Pimpinan Panitia otomatis menjadi penandatangan di menu Buat Surat.</p></div>
+ ${Object.keys(g).length?Object.entries(g).map(([b,m])=>`<div class="card"><b>${esc(b)}</b><table><tr><th>Jabatan</th><th>Nama</th><th>Kontak</th><th></th></tr>${m.map(c=>`<tr><td>${esc(c.jabatan)}</td><td>${esc(c.nama)}</td><td>${esc(c.kontak)}</td><td><button class="g" onclick="delCom('${c.id}')">Hapus</button></td></tr>`).join("")}</table></div>`).join("")+`<p><button onclick="printCom()">Cetak susunan panitia</button></p>`:'<div class="empty">Belum ada susunan panitia. Mulailah dari Pimpinan Panitia: ketua, sekretaris, dan bendahara.</div>'}`}
+function addCom(){const b=$("#pb").value.trim(),n=$("#pn").value.trim(),j=$("#pj").value.trim()||"Anggota";if(!b||!n){alert("Bidang dan nama wajib diisi.");return}
+ const m=db.contacts.find(c=>c.ev===db.active&&c.name===n);db.com.push({id:uid(),ev:db.active,bidang:b,jabatan:j,nama:n,kontak:$("#pk").value||(m?m.contact:"")});
+ if(b==="Pimpinan Panitia"){const e=ev();if(j==="Ketua Panitia")e.chair=n;if(j==="Sekretaris")e.sec=n}save();committee()}
+function delCom(id){if(confirm("Hapus anggota ini dari susunan panitia?")){db.com=db.com.filter(c=>c.id!==id);save();committee()}}
+function printCom(){const e=ev(),g=groupedCom();
+ $("#printArea").innerHTML=`<div class="sheet">${kopHtml(e,"Surat Keputusan")}<h3 style="text-align:center;margin:10px 0">SUSUNAN PANITIA<br>${esc(e.name)}</h3>${Object.entries(g).map(([b,m])=>`<p><b>${esc(b)}</b></p><table class="meta">${m.map(c=>`<tr><td style="width:160px">${esc(c.jabatan)}</td><td>: ${esc(c.nama)}</td></tr>`).join("")}</table>`).join("")}</div>`;$("#modal").style.display="block"}
+
+route();
+</script>
+</body>
+</html>
