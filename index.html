@@ -117,6 +117,21 @@ th{color:var(--mut);font-weight:600;font-size:13px}tr:last-child>td{border-botto
 }
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#modal{position:static;background:none;padding:0;display:block!important}
 #printArea{position:absolute;left:0;top:0;width:100%}.sheet{margin:0;max-width:none;page-break-after:always;min-height:0}.sheet:last-child{page-break-after:auto}.bar,.pgnote{display:none!important}}
+
+/* kepanitiaan: pop-up isi anggota */
+#cmodal{display:none;position:fixed;inset:0;background:rgba(10,14,22,.66);backdrop-filter:blur(3px);overflow:auto;padding:20px;z-index:70}
+#cmodal .dlg{background:#fff;border-radius:18px;max-width:760px;margin:20px auto;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+#cmodal h3{margin:0 0 4px;font:800 24px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.cmr{display:grid;grid-template-columns:28px 170px 1fr 150px 42px;gap:8px;align-items:center;margin:8px 0}
+.cmr .no{color:var(--mut);font-weight:600;text-align:center}
+.cmr.hd{font-size:12.5px;color:var(--mut);font-weight:600;margin-bottom:0}
+.cmr button{padding:0;min-height:42px}
+.cmfoot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.bcard-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.bcard-h b{font-size:16.5px;margin-right:auto}
+.bcard-h button{min-height:36px;padding:7px 12px;font-size:13.5px}
+.sheet table.pk td{padding:2px 6px;vertical-align:top}.sheet table.pk td.n{width:28px}.sheet .bh3{margin:14px 0 4px;font-weight:700}
+@media(max-width:700px){#cmodal{padding:10px}#cmodal .dlg{padding:16px}.cmr{grid-template-columns:1fr 42px;padding:10px;border:1px solid var(--line);border-radius:12px}.cmr .no,.cmr.hd{display:none}.cmr input{grid-column:1/2}.cmr button{grid-row:1;grid-column:2}}
+@media print{#cmodal{display:none!important}}
 </style>
 </head>
 <body>
@@ -127,6 +142,7 @@ th{color:var(--mut);font-weight:600;font-size:13px}tr:last-child>td{border-botto
 </aside>
 <header id="mtop"></header>
 <main id="app"></main>
+<div id="cmodal" role="dialog" aria-modal="true" aria-labelledby="cmt"></div>
 <div id="modal"><div class="bar"><div class="pgset"><label>Kertas<select id="pgP" onchange="setPg()"></select></label><label>Arah<select id="pgO" onchange="setPg()"><option value="p">Potret</option><option value="l">Lanskap</option></select></label><label>Margin<select id="pgM" onchange="setPg()"><option value="12">Sempit (12 mm)</option><option value="20">Standar (20 mm)</option><option value="25">Lebar (25 mm)</option></select></label></div><button class="r" onclick="window.print()">Cetak / Simpan PDF</button><button class="g" onclick="closeM()">Tutup</button></div><div class="pgnote">Pilih ukuran yang sama dengan kertas di printer. Pada dialog cetak, atur <b>Skala 100%</b> dan ukuran kertas yang sama; pilihan di sini otomatis dikirim ke printer.</div><div id="printArea"></div></div>
 
 <script>
@@ -467,20 +483,51 @@ const BID=["Pelindung","Penasihat","Pimpinan Panitia","Sekretariat","Bendahara &
 const JAB=["Pelindung","Penasihat","Ketua Panitia","Wakil Ketua","Sekretaris","Wakil Sekretaris","Bendahara","Koordinator","Anggota"];
 const ix=(a,v)=>{const i=a.indexOf(v);return i<0?99:i};
 function groupedCom(){const g={};db.com.filter(c=>c.ev===db.active).sort((x,y)=>ix(BID,x.bidang)-ix(BID,y.bidang)||ix(JAB,x.jabatan)-ix(JAB,y.jabatan)).forEach(c=>(g[c.bidang]=g[c.bidang]||[]).push(c));return g}
-function committee(){const g=groupedCom(),pc=db.contacts.filter(c=>c.ev===db.active&&["Panitia","Pengurus"].includes(c.type)),opt=a=>a.map(x=>`<option value="${esc(x)}">`).join("");
+function committee(){const g=groupedCom(),pc=db.contacts.filter(c=>c.ev===db.active&&["Panitia","Pengurus"].includes(c.type)),opt=a=>a.map(x=>`<option value="${esc(x)}">`).join(""),tot=db.com.filter(c=>c.ev===db.active).length;
  $("#app").innerHTML=`<h2>Kepanitiaan</h2><div class="card"><div class="row">
- <div><label>Bidang / seksi</label><input id="pb" list="bl" placeholder="mis. Pertandingan"></div><div><label>Jabatan</label><input id="pj" list="jl" value="Anggota"></div>
- <div><label>Nama</label><input id="pn" list="nl" placeholder="ketik atau pilih dari Master Data"></div><div><label>Kontak</label><input id="pk"></div>
- <div style="flex:0"><button class="r" onclick="addCom()">Tambah</button></div></div>
+ <div style="flex:3"><label>1. Ketik nama bidang / seksi</label><input id="pb" list="bl" placeholder="mis. Pertandingan" onkeydown="if(event.key==='Enter'){event.preventDefault();openCom($('#pb').value)}"></div>
+ <div style="flex:0"><button class="r" onclick="openCom($('#pb').value)">Isi anggota bidang</button></div></div>
  <datalist id="bl">${opt(BID)}</datalist><datalist id="jl">${opt(JAB)}</datalist><datalist id="nl">${opt(pc.map(c=>c.name))}</datalist>
- <p class="mut">Jabatan Ketua Panitia dan Sekretaris pada bidang Pimpinan Panitia otomatis menjadi penandatangan di menu Buat Surat.</p></div>
- ${Object.keys(g).length?Object.entries(g).map(([b,m])=>`<div class="card"><b>${esc(b)}</b><table><tr><th>Jabatan</th><th>Nama</th><th>Kontak</th><th></th></tr>${m.map(c=>`<tr><td>${esc(c.jabatan)}</td><td>${esc(c.nama)}</td><td>${esc(c.kontak)}</td><td><button class="g" onclick="delCom('${c.id}')">Hapus</button></td></tr>`).join("")}</table></div>`).join("")+`<p><button onclick="printCom()">Cetak susunan panitia</button></p>`:'<div class="empty">Belum ada susunan panitia. Mulailah dari Pimpinan Panitia: ketua, sekretaris, dan bendahara.</div>'}`}
-function addCom(){const b=$("#pb").value.trim(),n=$("#pn").value.trim(),j=$("#pj").value.trim()||"Anggota";if(!b||!n){alert("Bidang dan nama wajib diisi.");return}
- const m=db.contacts.find(c=>c.ev===db.active&&c.name===n);db.com.push({id:uid(),ev:db.active,bidang:b,jabatan:j,nama:n,kontak:$("#pk").value||(m?m.contact:"")});
- if(b==="Pimpinan Panitia"){const e=ev();if(j==="Ketua Panitia")e.chair=n;if(j==="Sekretaris")e.sec=n}save();committee()}
+ <p class="mut" style="margin:10px 0 0">2. Pop-up akan terbuka untuk mengisi semua nama dan jabatan di bidang tersebut. Jika bidang sudah ada, daftarnya dimuat dan bisa diubah. Jabatan Ketua Panitia dan Sekretaris pada bidang Pimpinan Panitia otomatis menjadi penandatangan di menu Buat Surat.</p></div>
+ ${Object.keys(g).length?`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><span class="mut">${Object.keys(g).length} bidang · ${tot} orang</span><span style="margin-left:auto"></span><button onclick="printCom()">Cetak susunan panitia</button></div>`+Object.entries(g).map(([b,m])=>`<div class="card"><div class="bcard-h"><b>${esc(b)} <span class="tag">${m.length} orang</span></b><button class="g" onclick="openCom(this.dataset.b)" data-b="${esc(b)}">Tambah / ubah anggota</button><button class="g" onclick="delBid(this.dataset.b)" data-b="${esc(b)}">Hapus bidang</button></div><table><tr><th style="width:36px">No</th><th>Jabatan</th><th>Nama</th><th>Kontak</th><th></th></tr>${m.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c.jabatan)}</td><td>${esc(c.nama)}</td><td>${esc(c.kontak)}</td><td style="width:80px"><button class="g" style="min-height:34px;padding:6px 10px" onclick="delCom('${c.id}')">Hapus</button></td></tr>`).join("")}</table></div>`).join(""):'<div class="empty">Belum ada susunan panitia. Mulailah dari Pimpinan Panitia: ketua, sekretaris, dan bendahara.</div>'}`}
+
+/* ---- pop-up isi anggota bidang ---- */
+let CM=null;
+function openCom(name){name=(name||"").trim();if(!name){alert("Isi nama bidang terlebih dahulu.");const i=$("#pb");if(i)i.focus();return}
+ const ex=Object.keys(groupedCom()).find(b=>b.toLowerCase()===name.toLowerCase()),bn=ex||name;
+ const rows=ex?groupedCom()[ex].map(c=>({jabatan:c.jabatan,nama:c.nama,kontak:c.kontak||""})):[{jabatan:/^(Pelindung|Penasihat)$/.test(bn)?bn:"Anggota",nama:"",kontak:""}];
+ CM={orig:ex||null,bidang:bn,rows};drawCM();$("#cmodal").style.display="block";setTimeout(()=>{const f=document.querySelector("#cmodal .cmr input[data-f=nama]");if(f)f.focus()},30)}
+function drawCM(focusLast){const r=CM.rows;
+ $("#cmodal").innerHTML=`<div class="dlg"><h3 id="cmt">${CM.orig?"Ubah anggota bidang":"Isi anggota bidang"}</h3><p class="mut" style="margin:0 0 10px">Tambahkan semua nama yang ada di bidang ini. Tekan <b>Enter</b> di kolom kontak untuk menambah baris baru.</p>
+ <label>Nama bidang</label><input value="${esc(CM.bidang)}" list="bl" oninput="CM.bidang=this.value">
+ <div class="cmr hd" style="margin-top:14px"><span></span><span>Jabatan</span><span>Nama</span><span>Kontak (opsional)</span><span></span></div>
+ ${r.map((x,i)=>`<div class="cmr"><span class="no">${i+1}</span><input data-f="jabatan" list="jl" value="${esc(x.jabatan)}" placeholder="Jabatan" oninput="CM.rows[${i}].jabatan=this.value"><input data-f="nama" list="nl" value="${esc(x.nama)}" placeholder="Nama lengkap" oninput="CM.rows[${i}].nama=this.value" onchange="cmFill(${i})"><input data-f="kontak" value="${esc(x.kontak)}" placeholder="No. HP" oninput="CM.rows[${i}].kontak=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();cmAdd()}"><button class="g" title="Hapus baris" aria-label="Hapus baris ${i+1}" onclick="cmDel(${i})">✕</button></div>`).join("")}
+ <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="g" onclick="cmAdd()">+ Tambah baris</button></div>
+ <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Tempel banyak nama sekaligus</summary><label>Satu nama per baris (boleh dengan format “Jabatan - Nama”)</label><textarea id="cmbulk" style="min-height:90px" placeholder="Budi Santoso&#10;Koordinator - Siti Aminah"></textarea><p style="margin:8px 0 0"><button class="g" onclick="cmBulk()">Masukkan ke daftar</button></p></details>
+ <div class="cmfoot"><button class="g" onclick="closeCM()">Batal</button><button class="r" onclick="saveCM()">Simpan bidang</button></div></div>`;
+ if(focusLast){const l=document.querySelectorAll("#cmodal .cmr input[data-f=nama]");if(l.length)l[l.length-1].focus()}}
+function cmAdd(){CM.rows.push({jabatan:"Anggota",nama:"",kontak:""});drawCM(true)}
+function cmDel(i){CM.rows.splice(i,1);if(!CM.rows.length)CM.rows.push({jabatan:"Anggota",nama:"",kontak:""});drawCM()}
+function cmFill(i){const x=CM.rows[i];if(x.kontak||!x.nama)return;const m=db.contacts.find(c=>c.ev===db.active&&c.name===x.nama);if(m&&m.contact){x.kontak=m.contact;drawCM()}}
+function cmBulk(){const t=$("#cmbulk").value.split(/\n/).map(v=>v.trim()).filter(Boolean);if(!t.length)return;
+ CM.rows=CM.rows.filter(x=>x.nama.trim());t.forEach(l=>{const m=l.match(/^(.+?)\s+[-–:]\s+(.+)$/);CM.rows.push(m?{jabatan:m[1].trim(),nama:m[2].trim(),kontak:""}:{jabatan:"Anggota",nama:l.replace(/^\d+[.)]\s*/,""),kontak:""})});drawCM()}
+function closeCM(){$("#cmodal").style.display="none";CM=null}
+function saveCM(){const bn=CM.bidang.trim();if(!bn){alert("Nama bidang wajib diisi.");return}
+ const rows=CM.rows.filter(x=>x.nama.trim());if(!rows.length){alert("Isi minimal satu nama anggota.");return}
+ const clash=Object.keys(groupedCom()).find(b=>b.toLowerCase()===bn.toLowerCase()&&b!==CM.orig);if(clash&&!confirm(`Bidang “${clash}” sudah ada. Gabungkan ke bidang tersebut? (daftar lama bidang itu akan diganti)`))return;
+ const rm=new Set([CM.orig,clash].filter(Boolean)),fin=clash||bn;
+ db.com=db.com.filter(c=>!(c.ev===db.active&&rm.has(c.bidang)));
+ rows.forEach(x=>{const n=x.nama.trim(),m=db.contacts.find(c=>c.ev===db.active&&c.name===n);db.com.push({id:uid(),ev:db.active,bidang:fin,jabatan:x.jabatan.trim()||"Anggota",nama:n,kontak:x.kontak.trim()||(m?m.contact||"":"")})});
+ if(fin==="Pimpinan Panitia"){const e=ev();rows.forEach(x=>{if(x.jabatan.trim()==="Ketua Panitia")e.chair=x.nama.trim();if(x.jabatan.trim()==="Sekretaris")e.sec=x.nama.trim()})}
+ save();closeCM();committee()}
 function delCom(id){if(confirm("Hapus anggota ini dari susunan panitia?")){db.com=db.com.filter(c=>c.id!==id);save();committee()}}
-function printCom(){const e=ev(),g=groupedCom();
- $("#printArea").innerHTML=`<div class="sheet">${kopHtml(e,"Surat Keputusan")}<h3 style="text-align:center;margin:10px 0">SUSUNAN PANITIA<br>${esc(e.name)}</h3>${Object.entries(g).map(([b,m])=>`<p><b>${esc(b)}</b></p><table class="meta">${m.map(c=>`<tr><td style="width:160px">${esc(c.jabatan)}</td><td>: ${esc(c.nama)}</td></tr>`).join("")}</table>`).join("")}</div>`;$("#modal").style.display="block"}
+function delBid(b){if(confirm(`Hapus bidang “${b}” beserta seluruh anggotanya?`)){db.com=db.com.filter(c=>!(c.ev===db.active&&c.bidang===b));save();committee()}}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&CM)closeCM()});
+const ROMC=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX"];
+function printCom(){const e=ev(),g=groupedCom();if(!Object.keys(g).length){alert("Belum ada susunan panitia untuk dicetak.");return}
+ $("#printArea").innerHTML=`<div class="sheet">${kopHtml(e,"Surat Keputusan")}<h3 style="text-align:center;margin:10px 0">SUSUNAN PANITIA<br>${esc(e.name)}</h3>${Object.entries(g).map(([b,m],k)=>`<div style="break-inside:avoid"><p class="bh3">${ROMC[k]||k+1}. ${esc(b.toUpperCase())}</p><table class="pk">${m.map((c,i)=>`<tr><td class="n">${i+1}.</td><td style="width:170px">${esc(c.jabatan)}</td><td>: ${esc(c.nama)}</td></tr>`).join("")}</table></div>`).join("")}
+ <div style="break-inside:avoid;margin-top:26px;display:flex;justify-content:flex-end"><div style="text-align:center;min-width:230px">${e.place?esc(e.place)+", ":""}${fdate(today())}<br>Ketua Panitia<br><br><br><br><b><u>${esc(e.chair||"................................")}</u></b></div></div></div>`;
+ $("#modal").style.display="block"}
 
 route();
 </script>
