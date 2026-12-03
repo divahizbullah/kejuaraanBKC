@@ -246,7 +246,7 @@ function nav(){const h=location.hash.slice(1)||"dashboard",mob=matchMedia("(max-
 function toggleGrp(k){const m=matchMedia("(max-width:900px)").matches,w=document.querySelector(`#nav .gw[data-g="${k}"]`);if(!w)return;const o=!w.classList.contains("open");
  if(m){document.querySelectorAll("#nav .gw").forEach(x=>{x.classList.remove("open");x.querySelector(".gb").setAttribute("aria-expanded","false")});GO.clear();toggleMore(false)}
  w.classList.toggle("open",o);w.querySelector(".gb").setAttribute("aria-expanded",o);o?GO.add(k):GO.delete(k)}
-function route(){const h=nav();if(h!=="meetings")MT=null;if(!db.active&&!["events","users","database"].includes(h)){location.hash="events";return}
+function route(){const h=nav();if(h!=="meetings"){MT=null;MV=null}if(!db.active&&!["events","users","database"].includes(h)){location.hash="events";return}
  ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,design:designPage,users:usersPage,meetings:meetPage,database:dbPage}[h]||dashboard)()}
 addEventListener("hashchange",route);
 new MutationObserver(()=>{document.querySelectorAll("#app table").forEach(t=>{const f=t.querySelector("tr");if(!f)return;const hs=[...f.children].map(x=>x.textContent.trim());t.querySelectorAll("tr").forEach(r=>[...r.children].forEach((c,i)=>{if(c.tagName==="TD"&&!c.hasAttribute("data-l")&&hs[i])c.setAttribute("data-l",hs[i])}))})}).observe($("#app"),{childList:true,subtree:true});
@@ -766,7 +766,7 @@ function loadKejurnas(){const e=ev();if(!e)return;const had=db.com.filter(c=>c.e
  e.chair="Heri Risnandar, S.STP, M.AP";e.sec="Taufik Rahmat, S.Pd.I";save();committee();fbNote&&fbNote("Susunan panitia Kejurnas 2027 dimuat")}
 /* ===== Agenda Rapat: absensi & notulen (arsip sekretariat) ===== */
 IC.meetings=IC.events;SH.meetings="Rapat";
-var MT=null,MB=[];
+var MT=null,MB=[],MV=null;
 const MTYPES=["Rapat Pleno","Rapat Koordinasi","Rapat Bidang","Rapat Evaluasi","Rapat Pimpinan","Rapat Lainnya"],MSTAT=["Terjadwal","Selesai","Dibatalkan"],MSKIP=/^(Dewan Pembina|Dewan Penasehat|Technical Delegate|Pelindung|Penasihat)$/;
 const M=()=>db.meetings.find(x=>x.id===MT);
 const mTgl=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"..............................";
@@ -783,9 +783,9 @@ function meetPage(){if(MT&&M())return meetEdit();MT=null;
  ${ls.length?`<div class="card" style="overflow:auto"><table><tr><th>Tanggal</th><th>Rapat</th><th>Tempat</th><th>Hadir</th><th>Status</th><th></th></tr>${ls.map(m=>{const pp=meetPeople(m),h=pp.filter(p=>m.att&&m.att[p.nama]==="H").length;return `<tr><td>${esc(m.date?fdate(m.date):"")}</td><td><b>${esc(m.title||"(tanpa judul)")}</b><br><span class="mut">${esc(m.type||"")}</span></td><td>${esc(m.place||"")}</td><td>${h}/${pp.length}</td><td>${esc(m.status||"")}</td><td style="white-space:nowrap"><button class="g" onclick="meetOpen('${m.id}')">Buka</button> <button class="g" onclick="meetPrintAbs('${m.id}')">Absensi</button> <button class="g" onclick="meetPrintMin('${m.id}')">Notulen</button> <button class="g" onclick="meetDup('${m.id}')">Duplikat</button> <button class="g" onclick="meetDel('${m.id}')">Hapus</button></td></tr>`}).join("")}</table></div>`:'<div class="empty">Belum ada rapat. Klik “Rapat baru”.</div>'}`}
 function meetNew(){if(!db.active){alert("Pilih atau buat kejuaraan terlebih dahulu.");return}
  const g=groupedCom();db.meetings.push({id:uid(),ev:db.active,title:"",type:"Rapat Koordinasi",date:today(),start:"",end:"",place:"",chair:ev().chair||"",notulis:"",status:"Terjadwal",agenda:"",bids:Object.keys(g).filter(b=>!MSKIP.test(b)),extra:"",att:{},mins:{open:"",items:[],dec:"",acts:[],close:"",next:""}});
- MT=db.meetings[db.meetings.length-1].id;save();meetPage()}
-function meetOpen(id){MT=id;meetPage()}
-function meetBack(){MT=null;meetPage()}
+ MT=db.meetings[db.meetings.length-1].id;MV=null;save();meetPage()}
+function meetOpen(id){MT=id;MV=null;meetPage()}
+function meetBack(){MT=null;MV=null;meetPage()}
 function meetDup(id){const m=db.meetings.find(x=>x.id===id);if(!m)return;const c=JSON.parse(JSON.stringify(m));c.id=uid();c.title=(m.title||"Rapat")+" (salinan)";c.status="Terjadwal";c.att={};c.mins={open:"",items:[],dec:"",acts:[],close:"",next:""};db.meetings.push(c);save();meetPage()}
 function meetDel(id){const m=db.meetings.find(x=>x.id===id);if(!m||!confirm("Hapus rapat “"+(m.title||"tanpa judul")+"” beserta notulen dan catatan kehadirannya?"))return;db.meetings=db.meetings.filter(x=>x.id!==id);if(MT===id)MT=null;save();meetPage()}
 /* halaman rapat */
@@ -799,17 +799,26 @@ function meetItemsHtml(n){return (n.items.length?n.items.map((x,i)=>`<div style=
 function meetActsHtml(n){return (n.acts.length?n.acts.map((x,i)=>`<div class="row" style="margin:6px 0"><div style="flex:3"><input placeholder="Kegiatan / tindak lanjut" value="${esc(x.k||"")}" onchange="mAct(${i},'k',this.value)" aria-label="Kegiatan ${i+1}"></div><div><input placeholder="Penanggung jawab" value="${esc(x.pj||"")}" onchange="mAct(${i},'pj',this.value)" aria-label="Penanggung jawab ${i+1}"></div><div><input type="date" value="${esc(x.due||"")}" onchange="mAct(${i},'due',this.value)" aria-label="Tenggat ${i+1}"></div><div style="flex:0"><button class="g" aria-label="Hapus tindak lanjut ${i+1}" onclick="mActDel(${i})">✕</button></div></div>`).join(""):'<p class="mut" style="margin:6px 0">Belum ada tindak lanjut.</p>')+`<button class="g" onclick="mActAdd()">+ Tambah tindak lanjut</button>`}
 function meetEdit(){const m=M();m.mins=m.mins||{};const n=m.mins;n.items=n.items||[];n.acts=n.acts||[];m.att=m.att||{};
  const F=(l,id,f,t)=>`<div><label for="${id}">${l}</label><input id="${id}" type="${t||"text"}" value="${esc(m[f]||"")}" onchange="mset('${f}',this.value)"></div>`,S=(l,id,f,a)=>`<div><label for="${id}">${l}</label><select id="${id}" onchange="mset('${f}',this.value)">${a.map(v=>`<option ${v===m[f]?"selected":""}>${v}</option>`).join("")}</select></div>`,T=(l,id,v,fn,r,ph)=>`<label for="${id}">${l}</label><textarea id="${id}" style="min-height:${r}px" placeholder="${ph||""}" onchange="${fn}(this.value)">${esc(v||"")}</textarea>`;
- $("#app").innerHTML=`<h2>Agenda Rapat</h2>
- <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><button class="g" onclick="meetBack()">← Daftar rapat</button><span style="margin-left:auto"></span><button class="g" onclick="meetPrintInv('each')">Cetak undangan</button><button class="g" onclick="meetPrintAbs()">Cetak absensi</button><button class="r" onclick="meetPrintMin()">Cetak notulen</button></div>
- <div class="card"><b>Informasi rapat</b><div class="row">${F("Judul rapat","mt","title")}${S("Jenis rapat","mty","type",MTYPES)}</div><div class="row">${F("Tanggal","mdt","date","date")}${F("Jam mulai","mst","start","time")}${F("Jam selesai","men","end","time")}</div><div class="row">${F("Tempat","mpl","place")}${S("Status","mss","status",MSTAT)}</div><div class="row">${F("Pimpinan rapat","mch","chair")}${F("Notulis","mnt","notulis")}</div>
- <label for="mag">Agenda pembahasan (satu per baris)</label><textarea id="mag" style="min-height:90px" onchange="mset('agenda',this.value)">${esc(m.agenda||"")}</textarea></div>
- <div class="card" id="mpeople">${meetPplHtml(m)}</div><div class="card" id="minv">${meetInvHtml(m)}</div><div class="card" id="matt">${meetAttHtml(m)}</div>
- <div class="card"><b>Notulen</b>${T("Pembukaan","mop",n.open,"mmin.bind(null,'open')",70,"Mis. rapat dibuka oleh pimpinan rapat pukul …")}
+ const v=MV,tb=x=>`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><button class="g" onclick="${v?"meetView(null)":"meetBack()"}">${v?"← Kembali ke rapat":"← Daftar rapat"}</button><span style="margin-left:auto"></span>${x}</div>`,
+ hd=`<div class="card"><b>${esc(m.title||"(tanpa judul)")}</b> <span class="mut">· ${esc(m.type||"")}${m.date?" · "+esc(fdate(m.date)):""}</span></div>`;
+ if(v==="att"){$("#app").innerHTML=`<h2>Agenda Rapat › Absensi</h2>${tb(`<button class="r" onclick="meetPrintAbs()">Cetak absensi</button>`)}${hd}<div class="card" id="matt">${meetAttHtml(m)}</div>`;return}
+ if(v==="min"){$("#app").innerHTML=`<h2>Agenda Rapat › Notulen</h2>${tb(`<button class="r" onclick="meetPrintMin()">Cetak notulen</button>`)}${hd}<div class="card"><b>Notulen</b>${T("Pembukaan","mop",n.open,"mmin.bind(null,'open')",70,"Mis. rapat dibuka oleh pimpinan rapat pukul …")}
  <label>Pembahasan</label><div id="mitems">${meetItemsHtml(n)}</div>
  ${T("Keputusan rapat (satu per baris)","mdc",n.dec,"mmin.bind(null,'dec')",90)}
  <label>Tindak lanjut</label><div id="macts">${meetActsHtml(n)}</div>
  ${T("Penutup","mcl",n.close,"mmin.bind(null,'close')",60)}${T("Rapat berikutnya (opsional)","mnx",n.next,"mmin.bind(null,'next')",50,"Mis. Senin, 10 Januari 2027, pukul 19.00 di …")}
- <p class="mut" style="margin:12px 0 0">Perubahan tersimpan otomatis. Setelah selesai, klik Cetak notulen atau Cetak absensi, lalu pilih Simpan PDF atau cetak sebagai arsip.</p></div>`}
+ <p class="mut" style="margin:12px 0 0">Perubahan tersimpan otomatis. Setelah selesai, klik Cetak notulen atau Cetak absensi, lalu pilih Simpan PDF atau cetak sebagai arsip.</p></div>`;return}
+ $("#app").innerHTML=`<h2>Agenda Rapat</h2>${tb(`<button class="g" onclick="meetPrintInv('each')">Cetak undangan</button>`)}
+ <div class="card"><b>Informasi rapat</b><div class="row">${F("Judul rapat","mt","title")}${S("Jenis rapat","mty","type",MTYPES)}</div><div class="row">${F("Tanggal","mdt","date","date")}${F("Jam mulai","mst","start","time")}${F("Jam selesai","men","end","time")}</div><div class="row">${F("Tempat","mpl","place")}${S("Status","mss","status",MSTAT)}</div><div class="row">${F("Pimpinan rapat","mch","chair")}${F("Notulis","mnt","notulis")}</div>
+ <label for="mag">Agenda pembahasan (satu per baris)</label><textarea id="mag" style="min-height:90px" onchange="mset('agenda',this.value)">${esc(m.agenda||"")}</textarea></div>
+ <div class="card" id="mpeople">${meetPplHtml(m)}</div><div class="card" id="minv">${meetInvHtml(m)}</div><div class="card" id="mhasil">${meetHasilHtml(m)}</div>`}
+function meetView(v){MV=v;meetEdit();window.scrollTo(0,0)}
+function meetHasilHtml(m){const n=m.mins||{},it=(n.items||[]).filter(x=>x.t||x.b).length,dc=mLines(n.dec).length,filled=!!(n.open||it||dc||(n.acts||[]).length||n.close),rec=meetPeople(m).some(p=>(m.att||{})[p.nama]);
+ return `<b>Hasil rapat</b><p class="mut" style="margin:4px 0 10px">Catat kehadiran dan notulen setelah rapat berlangsung.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="r" onclick="meetView('att')">Catat absensi</button><button class="r" onclick="meetView('min')">Catat notulen</button></div>
+ <div class="li" style="margin-top:10px"><span>Absensi</span><span class="mut">${rec?mSumText(m):"Belum dicatat"}</span></div>
+ <div class="li"><span>Notulen</span><span class="mut">${filled?it+" pokok bahasan, "+dc+" keputusan":"Belum diisi"}</span></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="g" onclick="meetPrintAbs()">Cetak absensi</button><button class="g" onclick="meetPrintMin()">Cetak notulen</button></div>`}
 function mRefresh(){const m=M();if(!m)return;const a=$("#mpeople"),b=$("#matt"),c=$("#minv");if(a)a.innerHTML=meetPplHtml(m);if(b)b.innerHTML=meetAttHtml(m);if(c)c.innerHTML=meetInvHtml(m)}
 function mBid(i,on){const m=M(),b=MB[i];if(!m||b===undefined)return;m.bids=(m.bids||[]).filter(x=>x!==b);if(on)m.bids.push(b);save();mRefresh()}
 function mBidAll(on){const m=M();if(!m)return;m.bids=on?MB.slice():[];save();mRefresh()}
