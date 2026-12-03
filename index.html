@@ -495,10 +495,14 @@ function dupL(id){const o=db.letters.find(l=>l.id===id);db.letters.push({...o,id
 function delL(id){if(confirm("Hapus surat ini? Nomor surat tidak akan dipakai ulang.")){db.letters=db.letters.filter(l=>l.id!==id);save();history()}}
 
 function numbering(){$("#app").innerHTML=`<h2>Pengaturan › Nomor Surat</h2>
- <div class="card"><p class="mut">Atur format per jenis surat untuk kejuaraan ini. Token: <span class="ex">{no}</span> urutan, <span class="ex">{kode}</span> kode surat, <span class="ex">{bulan}</span> bulan angka, <span class="ex">{romawi}</span> bulan romawi, <span class="ex">{tahun}</span> tahun. Urutan dihitung terpisah tiap jenis surat dan tiap tahun.</p>
- <table><tr><th>Jenis surat</th><th>Format</th><th>Kode</th><th>Digit</th><th>Contoh nomor berikutnya</th></tr>
+ <div class="card"><p class="mut">Atur format per jenis surat untuk kejuaraan ini. Token: <span class="ex">{no}</span> urutan, <span class="ex">{kode}</span> kode surat, <span class="ex">{bulan}</span> bulan angka, <span class="ex">{romawi}</span> bulan romawi, <span class="ex">{tahun}</span> tahun. Urutan dihitung terpisah tiap jenis surat dan tiap tahun. Gunakan kolom <b>Mulai dari</b> untuk menentukan nomor urut berikutnya, atau tombol <b>Reset</b> untuk mengembalikannya ke 1 (berlaku untuk tahun ${new Date().getFullYear()}).</p>
+ <p style="margin:0 0 10px"><button class="g" onclick="resetNoAll()">Reset semua nomor surat</button></p>
+ <table><tr><th>Jenis surat</th><th>Format</th><th>Kode</th><th>Digit</th><th>Mulai dari</th><th>Contoh nomor berikutnya</th><th></th></tr>
  ${TYPES.map((t,i)=>{const c=cfgOf(t);return `<tr><td>${t}</td><td><input value="${esc(c.fmt)}" onchange="setCfg(${i},'fmt',this.value)"></td><td><input style="width:80px" value="${esc(c.kode)}" onchange="setCfg(${i},'kode',this.value)"></td>
- <td><input style="width:64px" type="number" min="1" max="6" value="${c.pad}" onchange="setCfg(${i},'pad',+this.value)"></td><td><span class="ex" id="x${i}">${esc(nextNo(t,today()))}</span></td></tr>`}).join("")}</table></div>`;save()}
+ <td><input style="width:64px" type="number" min="1" max="6" value="${c.pad}" onchange="setCfg(${i},'pad',+this.value)"></td><td><input id="s${i}" style="width:80px" type="number" min="1" value="${(c.counter[new Date().getFullYear()]||0)+1}" onchange="setStartNo(${i},this.value)" aria-label="Nomor urut berikutnya ${esc(t)}"></td><td><span class="ex" id="x${i}">${esc(nextNo(t,today()))}</span></td><td><button class="g" onclick="resetNo(${i})">Reset</button></td></tr>`}).join("")}</table></div>`;save()}
+function setStartNo(i,v){const t=TYPES[i],c=cfgOf(t),y=new Date().getFullYear(),n=Math.max(1,Math.floor(+v)||1);c.counter[y]=n-1;save();numbering()}
+function resetNo(i){const t=TYPES[i];if(!confirm("Reset nomor surat “"+t+"” tahun "+new Date().getFullYear()+" ke 1?\n\nSurat yang sudah dibuat tidak berubah, jadi nomor yang sama bisa muncul lagi."))return;cfgOf(t).counter[new Date().getFullYear()]=0;save();numbering()}
+function resetNoAll(){if(!confirm("Reset nomor semua jenis surat tahun "+new Date().getFullYear()+" ke 1?\n\nSurat yang sudah dibuat tidak berubah, jadi nomor yang sama bisa muncul lagi."))return;const y=new Date().getFullYear();TYPES.forEach(t=>{cfgOf(t).counter[y]=0});save();numbering()}
 function setCfg(i,k,v){const t=TYPES[i],c=cfgOf(t);c[k]=v;save();$("#x"+i).textContent=nextNo(t,today())}
 
 const SIGS=[["ketua","Tanda tangan Ketua Acara"],["sek","Tanda tangan Sekretaris"],["bend","Tanda tangan Bendahara"],["stempel","Stempel / cap resmi"]];
