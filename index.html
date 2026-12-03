@@ -173,10 +173,24 @@ a.elogo.add{border:1.5px dashed #c3cad6;background:#f7f8fb;color:var(--mut);font
 #fbnote{position:fixed;right:16px;bottom:16px;z-index:70;background:var(--ink);color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:none;gap:10px;align-items:center;max-width:min(380px,calc(100vw - 32px))}#fbnote button{min-height:34px;padding:6px 12px;font-size:13.5px}
 .rules{background:#11151d;color:#e8ecf4;padding:14px;border-radius:12px;overflow:auto;font:12.5px/1.5 Consolas,monospace;white-space:pre}
 @media(max-width:900px){#cloudchip{display:none}#fbnote{bottom:90px}}
-@media print{#fbmodal,#fbnote{display:none!important}}
+/* wajib login + profil */
+body.locked{background:#11151d}body.locked #side,body.locked #mtop,body.locked main,body.locked #profbtn{display:none!important}
+body.locked::before{content:"Memuat…";position:fixed;inset:0;display:grid;place-items:center;color:#9aa6bd;background:#11151d;z-index:5;font-size:15px}
+#profbtn{position:fixed;top:12px;right:16px;z-index:30}
+#profbtn .pbtn{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;min-height:42px;border-radius:999px;background:#fff;color:var(--tx);border:1px solid var(--line);box-shadow:0 1px 3px rgba(16,24,40,.08)}
+#profbtn .pbtn:hover{background:#f7f8fb}
+#profbtn .av{width:34px;height:34px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:700 14px/1 "Barlow",system-ui,sans-serif}
+#profbtn .pn{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14.5px}
+#profmenu{position:absolute;top:50px;right:0;width:250px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(16,24,40,.18);padding:8px}
+#profmenu[hidden]{display:none}
+#profmenu .ph{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}#profmenu .ph b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#profmenu .ph small{color:var(--mut);font-size:12.5px}
+#profmenu button{display:block;width:100%;text-align:left;background:none;color:var(--tx);padding:9px 10px;min-height:40px;font-weight:500}#profmenu button:hover{background:#f1f3f7}
+@media(min-width:901px){main{padding-top:64px}}
+@media(max-width:900px){#profbtn{top:9px;right:12px}#profbtn .pn{display:none}#profbtn .pbtn{padding:4px;min-height:40px}#mtop{padding-right:60px}#mtop .cdot{margin-right:2px}}
+@media print{#fbmodal,#fbnote,#profbtn{display:none!important}}
 </style>
 </head>
-<body>
+<body class="locked">
 <aside id="side">
 <div class="brand"><div class="mark" aria-hidden="true"><img data-app alt=""></div><div><b>Karate Event Admin</b><small>Sekretariat kejuaraan</small></div></div>
 <div id="evchip"></div>
@@ -198,7 +212,7 @@ const DEF={fmt:"{no}/{kode}/KEJ/{romawi}/{tahun}",kode:"",pad:3,counter:{}};
 const TOP=[["dashboard","Dashboard"],["progress","Progres Persiapan"]];
 const GROUPS=[{k:"sek",t:"Kesekretariatan",s:"Sekretariat",items:[["letters","Buat Surat"],["contacts","Master Data"],["committee","Kepanitiaan"],["proposal","Proposal"],["history","Riwayat Surat"]]},{k:"ben",t:"Kebendaharaan",s:"Bendahara",items:[["finance","Keuangan"]]}];
 const GO=new Set();
-const SUB=[["events","Kejuaraan"],["kop","Kop Surat"],["numbering","Nomor Surat"],["signs","Tanda Tangan & Stempel"],["drive","Google Drive"],["database","Database"]];
+const SUB=[["events","Kejuaraan"],["kop","Kop Surat"],["numbering","Nomor Surat"],["signs","Tanda Tangan & Stempel"],["drive","Google Drive"],["users","Pengguna"],["database","Database"]];
 let db={events:[],active:null,contacts:[],letters:[],cfg:{},com:[]};
 try{const s=localStorage.getItem("eams");if(s)db=JSON.parse(s)}catch(e){}
 db.com=db.com||[];
@@ -227,12 +241,12 @@ document.addEventListener("click",ev=>{const a=$("#side");if(a&&a.classList.cont
 function nav(){const h=location.hash.slice(1)||"dashboard",mob=matchMedia("(max-width:900px)").matches;const a=(k,v,c="")=>`<a href="#${k}" class="${c} ${h===k?"on":""}" ${h===k?'aria-current="page"':""}>${ico(k)}<span class="l">${v}</span><span class="s">${SH[k]||v}</span></a>`;
  if(mob)GO.clear();else GROUPS.forEach(g=>{if(g.items.some(i=>i[0]===h))GO.add(g.k)});
  const grp=g=>{const act=g.items.some(i=>i[0]===h),op=GO.has(g.k);return `<div class="gw ${op?"open":""} ${act?"gon":""}" data-g="${g.k}"><button class="gb" onclick="toggleGrp('${g.k}')" aria-expanded="${op}">${ico(g.k==="ben"?"finance":g.k)}<span class="l">${g.t}</span><span class="s">${g.s}</span><span class="chev">${ico("chev")}</span></button><div class="gsub">${g.items.map(([k,v])=>a(k,v,"sub")).join("")}</div></div>`};
- $("#nav").innerHTML=`<div class="prim">${TOP.map(([k,v])=>a(k,v)).join("")}${GROUPS.map(grp).join("")}<button class="more" onclick="toggleMore()" aria-expanded="false" aria-label="Menu pengaturan">${ico("more")}<span class="l">Lainnya</span><span class="s">Lainnya</span></button></div><div class="subw"><div class="grp">Pengaturan</div>${SUB.map(([k,v])=>a(k,v,"sub")).join("")}</div>`;toggleMore(false);chips();return h}
+ $("#nav").innerHTML=`<div class="prim">${TOP.map(([k,v])=>a(k,v)).join("")}${GROUPS.map(grp).join("")}<button class="more" onclick="toggleMore()" aria-expanded="false" aria-label="Menu pengaturan">${ico("more")}<span class="l">Lainnya</span><span class="s">Lainnya</span></button></div><div class="subw"><div class="grp">Pengaturan</div>${SUB.filter(([k])=>k!=="users"||fbAdmin()).map(([k,v])=>a(k,v,"sub")).join("")}</div>`;toggleMore(false);chips();return h}
 function toggleGrp(k){const m=matchMedia("(max-width:900px)").matches,w=document.querySelector(`#nav .gw[data-g="${k}"]`);if(!w)return;const o=!w.classList.contains("open");
  if(m){document.querySelectorAll("#nav .gw").forEach(x=>{x.classList.remove("open");x.querySelector(".gb").setAttribute("aria-expanded","false")});GO.clear();toggleMore(false)}
  w.classList.toggle("open",o);w.querySelector(".gb").setAttribute("aria-expanded",o);o?GO.add(k):GO.delete(k)}
-function route(){const h=nav();if(!db.active&&h!=="events"){location.hash="events";return}
- ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,database:dbPage}[h]||dashboard)()}
+function route(){const h=nav();if(!db.active&&!["events","users","database"].includes(h)){location.hash="events";return}
+ ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,users:usersPage,database:dbPage}[h]||dashboard)()}
 addEventListener("hashchange",route);
 new MutationObserver(()=>{document.querySelectorAll("#app table").forEach(t=>{const f=t.querySelector("tr");if(!f)return;const hs=[...f.children].map(x=>x.textContent.trim());t.querySelectorAll("tr").forEach(r=>[...r.children].forEach((c,i)=>{if(c.tagName==="TD"&&!c.hasAttribute("data-l")&&hs[i])c.setAttribute("data-l",hs[i])}))})}).observe($("#app"),{childList:true,subtree:true});
 
@@ -678,58 +692,73 @@ service cloud.firestore {
     function prof() { return get(/databases/$(database)/documents/eams_users/$(request.auth.uid)).data; }
     function isUser() { return signedIn() && exists(/databases/$(database)/documents/eams_users/$(request.auth.uid)) && prof().active == true; }
     function isAdmin() { return isUser() && prof().role == 'admin'; }
+    function booting() { return !exists(/databases/$(database)/documents/eams_meta/bootstrap); }
 
     match /eams_workspaces/{ws}/{document=**} {
       allow read, write: if isUser();
     }
     match /eams_users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create: if isAdmin() || (signedIn() && request.auth.uid == uid
-        && !exists(/databases/$(database)/documents/eams_meta/bootstrap)
+      allow create: if isAdmin() || (signedIn() && request.auth.uid == uid && booting()
         && request.resource.data.role == 'admin');
-      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange']));
+      allow update: if isAdmin() || (isUser() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['name','phone','jabatan','bidang','address','username','mustChange']));
       allow delete: if false;
+    }
+    match /eams_usernames/{name} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() || (signedIn() && (isUser() || booting())
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email);
+      allow update: if false;
+      allow delete: if isAdmin() || (isUser() && resource.data.uid == request.auth.uid);
     }
     match /eams_meta/bootstrap {
       allow read: if signedIn();
-      allow create: if signedIn() && !exists(/databases/$(database)/documents/eams_meta/bootstrap);
+      allow create: if signedIn() && booting();
     }
   }
 }`;
 var CF={ready:false,user:null,rev:0,st:"load",msg:"",cid:Math.random().toString(36).slice(2),dirty:false,pushing:false,again:false,at:null,skip:false,syncReady:false,hold:false,gate:false,asking:false};
-try{const m=JSON.parse(localStorage.getItem("eams_cloud")||"{}");CF.rev=m.rev||0;CF.dirty=!!m.dirty;CF.skip=sessionStorage.getItem("eams_skip")==="1"}catch(e){}
+try{const m=JSON.parse(localStorage.getItem("eams_cloud")||"{}");CF.rev=m.rev||0;CF.dirty=!!m.dirty;CF.skip=false}catch(e){}
 const fbMeta=()=>{try{return JSON.parse(localStorage.getItem("eams_cloud")||"{}")}catch(e){return{}}};
 const fbPersist=()=>{try{localStorage.setItem("eams_cloud",JSON.stringify({rev:CF.rev,dirty:CF.dirty}))}catch(e){}};
 function fbLoadJs(u){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=()=>no(new Error("Gagal memuat "+u));document.head.appendChild(s)})}
 async function fbInit(){try{for(const f of["app","auth","firestore"])await fbLoadJs(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${f}-compat.js`);
   if(!firebase.apps.length)firebase.initializeApp(FBCFG);CF.auth=firebase.auth();CF.fs=firebase.firestore();CF.ready=true;CF.auth.onAuthStateChanged(fbAuthChanged)}
- catch(e){CF.st="offline";CF.msg="Layanan Firebase tidak dapat dimuat. Periksa koneksi internet. Aplikasi tetap bisa dipakai secara lokal.";cloudUI()}}
+ catch(e){CF.st="offline";CF.msg="Layanan Firebase tidak dapat dimuat. Periksa koneksi internet.";cloudUI();fbOfflineGate()}}
 function fbErr(e){const c=(e&&e.code)||"",m=String((e&&e.message)||e),M={"auth/email-already-in-use":"Username sudah dipakai.","auth/weak-password":"Kata sandi minimal 6 karakter.","auth/requires-recent-login":"Sesi terlalu lama. Keluar lalu masuk lagi.","auth/invalid-credential":"Username atau kata sandi salah.","auth/wrong-password":"Username atau kata sandi salah.","auth/user-not-found":"Username atau kata sandi salah.","auth/invalid-email":"Format username tidak valid.","auth/user-disabled":"Akun ini dinonaktifkan.","auth/too-many-requests":"Terlalu banyak percobaan. Coba lagi beberapa menit lagi.","auth/network-request-failed":"Koneksi internet bermasalah.","auth/operation-not-allowed":"Metode Email/Password belum diaktifkan di Firebase Authentication.","auth/unauthorized-domain":"Domain aplikasi ini belum diizinkan. Tambahkan di Firebase › Authentication › Settings › Authorized domains.","auth/operation-not-supported-in-this-environment":"Login Firebase tidak bisa dari file lokal. Buka aplikasi lewat alamat web (http/https) atau hosting.","permission-denied":"Akses ditolak oleh aturan Firestore. Pastikan Rules terbaru sudah dipasang dan akun Anda aktif.","unavailable":"Server tidak dapat dihubungi. Periksa koneksi internet.","failed-precondition":"Database Firestore belum dibuat. Buat di Firebase Console › Firestore Database.","unauthenticated":"Sesi login berakhir. Masuk kembali."};
  return M[c]||("Terjadi kesalahan: "+(c||m))}
 /* dialog */
 function fbAsk(title,text,btns){return new Promise(res=>{CF.res=res;CF.gate=false;$("#fbmodal").innerHTML=`<div class="dlg"><h3>${esc(title)}</h3><p style="margin:6px 0 14px">${text}</p><div class="cmfoot">${btns.map(([t,c,k])=>`<button class="${c}" onclick="fbPick('${k}')">${esc(t)}</button>`).join("")}</div></div>`;$("#fbmodal").style.display="block"})}
 function fbPick(k){$("#fbmodal").style.display="none";const r=CF.res;CF.res=null;if(r)r(k)}
 const fbForm=p=>`<label for="${p}e">Username</label><input id="${p}e" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="username"><label for="${p}p">Kata sandi</label><input id="${p}p" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')fbLogin('${p}')"><p id="${p}x" role="alert" style="color:var(--reddk);margin:8px 0;min-height:1.3em;font-size:14px"></p><button id="${p}b" class="r" style="width:100%" onclick="fbLogin('${p}')">Masuk</button>`;
-function fbGate(){if(CF.gate||CF.res||CF.skip)return;CF.gate=true;$("#fbmodal").innerHTML=`<div class="dlg"><h3>Masuk ke database</h3><p class="mut" style="margin:0 0 6px">Masuk dengan username dan kata sandi agar data tersimpan di database dan bisa dipakai bersama. Akun dibuat oleh admin aplikasi.</p>${fbForm("g")}<p style="margin:14px 0 0;text-align:center"><button class="g" onclick="fbSkip()">Lewati — pakai mode lokal saja</button></p></div>`;$("#fbmodal").style.display="block";setTimeout(()=>{const i=$("#ge");if(i)i.focus()},50)}
+function fbGate(){if(CF.gate||CF.res||CF.skip)return;CF.gate=true;$("#fbmodal").innerHTML=`<div class="dlg"><h3>Masuk ke database</h3><p class="mut" style="margin:0 0 6px">Aplikasi ini hanya bisa dipakai setelah masuk. Masuk dengan username dan kata sandi dari admin.</p>${fbForm("g")}</div>`;$("#fbmodal").style.display="block";setTimeout(()=>{const i=$("#ge");if(i)i.focus()},50)}
 function closeGate(){if(CF.gate){CF.gate=false;$("#fbmodal").style.display="none"}}
-function fbSkip(){CF.skip=true;try{sessionStorage.setItem("eams_skip","1")}catch(e){}closeGate()}
 async function fbLogin(p){const un=$("#"+p+"e").value.trim().toLowerCase(),pw=$("#"+p+"p").value,er=$("#"+p+"x"),b=$("#"+p+"b");
  if(!un||!pw){er.textContent="Isi username dan kata sandi.";return}
  if(!/^[a-z0-9._-]{3,30}$/.test(un)){er.textContent="Username 3–30 karakter: huruf, angka, titik, garis bawah, atau strip.";return}
- er.textContent="";b.disabled=true;b.textContent="Memproses…";
- try{await CF.auth.signInWithEmailAndPassword(fbEm(un),pw)}
- catch(e){let ok=false;if(un===FBDEF.u&&pw===FBDEF.p&&/invalid-credential|user-not-found/.test(e.code||""))ok=await fbBootstrap(er,e);else er.textContent=fbErr(e);
-  if(!ok){b.disabled=false;b.textContent="Masuk"}}}
-const fbEm=u=>String(u).trim().toLowerCase()+FBDOM,fbName=u=>u&&u.email?u.email.replace(FBDOM,""):"";
+ er.textContent="";b.disabled=true;b.textContent="Memproses…";let ok=false;
+ try{const m=await CF.fs.doc("eams_usernames/"+un).get();
+  if(m.exists){await CF.auth.signInWithEmailAndPassword(m.data().email,pw);ok=true}
+  else if(un===FBDEF.u&&pw===FBDEF.p)ok=await fbBootstrap(er);
+  else er.textContent=fbErr({code:"auth/invalid-credential"})}
+ catch(e){er.textContent=fbErr(e)}
+ if(!ok){b.disabled=false;b.textContent="Masuk"}}
+const fbName=u=>CF.prof&&CF.prof.username?CF.prof.username:"",fbAdmin=()=>!!(CF.prof&&CF.prof.role==="admin");
 /* akun admin bawaan: dibuat otomatis saat pertama kali admin/admin123 dipakai */
-async function fbBootstrap(er,orig){CF.boot=true;let u=null;const ts=firebase.firestore.FieldValue.serverTimestamp();
- try{const c=await CF.auth.createUserWithEmailAndPassword(fbEm(FBDEF.u),FBDEF.p);u=c.user;
+async function fbBootstrap(er){CF.boot=true;let u=null;const ts=firebase.firestore.FieldValue.serverTimestamp(),em=FBDEF.u+FBDOM;
+ try{const c=await CF.auth.createUserWithEmailAndPassword(em,FBDEF.p);u=c.user;
   const b=CF.fs.batch();b.set(CF.fs.doc("eams_meta/bootstrap"),{uid:u.uid,at:ts});
-  b.set(CF.fs.doc("eams_users/"+u.uid),{username:FBDEF.u,name:"Administrator",role:"admin",active:true,mustChange:true,at:ts});
+  b.set(CF.fs.doc("eams_users/"+u.uid),{username:FBDEF.u,name:"Administrator",role:"admin",active:true,mustChange:true,phone:"",jabatan:"Administrator",bidang:"",address:"",at:ts});
+  b.set(CF.fs.doc("eams_usernames/"+FBDEF.u),{uid:u.uid,email:em});
   await b.commit();CF.boot=false;fbAuthChanged(CF.auth.currentUser);return true}
- catch(e){CF.boot=false;if(u){try{await u.delete()}catch(x){}}
-  er.textContent=e.code==="auth/email-already-in-use"?fbErr(orig):e.code==="permission-denied"?"Akun admin bawaan sudah pernah dibuat. Gunakan username dan kata sandi yang benar.":fbErr(e);return false}}
+ catch(e){CF.boot=false;
+  if(e.code==="auth/email-already-in-use"){try{await CF.auth.signInWithEmailAndPassword(em,FBDEF.p);try{await CF.fs.doc("eams_usernames/"+FBDEF.u).set({uid:CF.auth.currentUser.uid,email:em})}catch(x){}return true}catch(x){er.textContent=fbErr({code:"auth/invalid-credential"});return false}}
+  if(u){try{await u.delete()}catch(x){}}
+  er.textContent=e.code==="permission-denied"?"Akun admin bawaan sudah pernah dibuat. Gunakan username dan kata sandi yang benar.":fbErr(e);return false}}
 async function fbLogout(){if(!confirm("Keluar dari database? Sinkronisasi berhenti, data di perangkat ini tetap ada."))return;try{await CF.auth.signOut()}catch(e){alert(fbErr(e))}}
 /* status */
 function cloudUI(){const L={load:["Memuat…","#9aa6bd"],offline:["Offline","#b7791f"],signedout:["Belum masuk","#9aa6bd"],syncing:["Menyinkronkan…","#1f56c4"],ok:["Tersinkron","#1d7a52"],dirty:["Menunggu simpan…","#b7791f"],error:["Gagal sinkron","#d1202f"],conflict:["Konflik data","#d1202f"],hold:["Sinkron dijeda","#b7791f"]},[t,c]=L[CF.st]||L.load;
@@ -741,9 +770,9 @@ function fbNote(t,btn){const n=$("#fbnote")||document.body.appendChild(Object.as
 function fbReload(){const n=$("#fbnote");if(n)n.style.display="none";CF.pending=false;route()}
 /* auth + sinkron awal */
 async function fbAuthChanged(u){if(CF.boot)return;CF.user=u;CF.prof=null;CF.syncReady=false;if(CF.unsub){CF.unsub();CF.unsub=null}
- if(!u){CF.st="signedout";CF.msg="";cloudUI();if(location.hash==="#database")dbPage();else fbGate();return}
+ if(!u){CF.st="signedout";CF.msg="";cloudUI();document.body.classList.add("locked");profUI();fbGate();return}
  try{const ps=await CF.fs.doc("eams_users/"+u.uid).get();if(!ps.exists||ps.data().active!==true){fbDeny();return}CF.prof=ps.data()}catch(e){closeGate();fbFail(e);return}
- closeGate();CF.st="syncing";CF.msg="";cloudUI();if(location.hash==="#database")dbPage();
+ closeGate();document.body.classList.remove("locked");profUI();nav();CF.st="syncing";CF.msg="";cloudUI();if(location.hash==="#database")dbPage();
  if(CF.prof.mustChange)await fbForceChange();
  try{await fbFirstSync();CF.unsub=CF.fs.doc(FBPATH).onSnapshot(fbSnap,e=>fbFail(e))}catch(e){fbFail(e)}}
 async function fbFirstSync(){const m=await CF.fs.doc(FBPATH).get(),loc=fbMeta(),has=db.events.length>0||db.contacts.length>0||db.com.length>0;
@@ -786,34 +815,73 @@ async function fbPullNow(){if(!CF.user||!confirm("Muat data dari database? Perub
 function fbCopyRules(){const t=FBRULES;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>fbNote("Rules disalin")).catch(()=>{const r=document.createRange();r.selectNodeContents($("#rules"));const s=getSelection();s.removeAllRanges();s.addRange(r)})}
 function dbPage(){const u=CF.user;$("#app").innerHTML=`<h2>Pengaturan › Database</h2>
  <div class="card"><div id="dbst">${dbStatusHtml()}</div>
- ${!CF.ready?`<p class="mut" style="margin:12px 0 0">Layanan Firebase belum termuat. Muat ulang halaman saat terhubung ke internet.</p>`:u?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="r" onclick="fbSyncNow()">Sinkronkan sekarang</button><button class="g" onclick="fbPullNow()">Muat dari database</button><button class="g" onclick="fbLogout()">Keluar</button></div><p class="mut" style="margin:12px 0 0">Setiap perubahan tersimpan otomatis ke database sekitar 1–2 detik setelah diubah, dan perubahan dari perangkat lain muncul otomatis. Jika dua orang mengubah data yang sama bersamaan, aplikasi akan menanyakan data mana yang dipakai.</p>`:`<div style="max-width:380px;margin-top:10px">${fbForm("d")}</div>`}</div>${fbAcctCards()}
- <div class="card"><b>Pengaturan wajib di Firebase Console</b>
- <ol style="margin:10px 0;padding-left:20px;line-height:1.7"><li><b>Authentication</b> › Sign-in method › aktifkan <b>Email/Password</b>. Aplikasi memakai username; di Firebase tersimpan sebagai email internal (<span class="ex">username@eventbkc.local</span>).</li><li>Authentication › Settings › User actions: biarkan <i>Enable create (sign-up)</i> tetap <b>aktif</b>, karena dibutuhkan agar admin bisa membuat akun dari aplikasi. Keamanan data dijaga oleh Rules di bawah, bukan oleh pembatasan pendaftaran.</li><li>Authentication › Settings › <b>Authorized domains</b>: tambahkan domain tempat aplikasi ini di-hosting (localhost sudah ada).</li><li><b>Firestore Database</b> › Create database.</li><li>Firestore › <b>Rules</b>: tempel aturan di bawah, lalu Publish.</li><li>Masuk pertama kali dengan akun admin bawaan (dibuat otomatis, hanya sekali), lalu segera ganti kata sandinya.</li></ol>
+ ${!CF.ready?`<p class="mut" style="margin:12px 0 0">Layanan Firebase belum termuat. Muat ulang halaman saat terhubung ke internet.</p>`:u?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="r" onclick="fbSyncNow()">Sinkronkan sekarang</button><button class="g" onclick="fbPullNow()">Muat dari database</button><button class="g" onclick="fbLogout()">Keluar</button></div><p class="mut" style="margin:12px 0 0">Setiap perubahan tersimpan otomatis ke database sekitar 1–2 detik setelah diubah, dan perubahan dari perangkat lain muncul otomatis. Jika dua orang mengubah data yang sama bersamaan, aplikasi akan menanyakan data mana yang dipakai.</p>`:`<div style="max-width:380px;margin-top:10px">${fbForm("d")}</div>`}</div>
+ <div class="card" id="fbsetup"><b>Pengaturan wajib di Firebase Console</b>
+ <ol style="margin:10px 0;padding-left:20px;line-height:1.7"><li><b>Authentication</b> › Sign-in method › aktifkan <b>Email/Password</b>. Aplikasi memakai username; di Firebase tersimpan sebagai email internal berakhiran <span class="ex">@eventbkc.local</span> (tidak perlu email asli).</li><li>Authentication › Settings › User actions: biarkan <i>Enable create (sign-up)</i> tetap <b>aktif</b>, karena dibutuhkan agar admin bisa membuat akun dari aplikasi. Keamanan data dijaga oleh Rules di bawah, bukan oleh pembatasan pendaftaran.</li><li>Authentication › Settings › <b>Authorized domains</b>: tambahkan domain tempat aplikasi ini di-hosting (localhost sudah ada).</li><li><b>Firestore Database</b> › Create database.</li><li>Firestore › <b>Rules</b>: tempel aturan di bawah, lalu Publish.</li><li>Masuk pertama kali dengan akun admin bawaan (dibuat otomatis, hanya sekali), segera ganti kata sandinya, lalu buat akun pengguna lain di Pengaturan › Pengguna.</li></ol>
  <div class="rules" id="rules">${esc(FBRULES)}</div><p style="margin:10px 0 0"><button class="g" onclick="fbCopyRules()">Salin rules</button></p>
- <p class="mut" style="margin:12px 0 0">Konfigurasi Firebase (apiKey dll.) memang tampil di aplikasi web dan bukan rahasia. Yang melindungi data adalah login dan Rules di atas. Jangan memakai mode test (<span class="ex">allow read, write: if true</span>) karena data terbuka untuk siapa saja.</p></div>`;if(u&&CF.prof&&CF.prof.role==="admin")fbUsersLoad()}
-/* akun: tolak, ganti sandi, kelola pengguna */
-async function fbDeny(){const m="Akun ini belum terdaftar atau sudah dinonaktifkan oleh admin.";try{await CF.auth.signOut()}catch(e){}const x=$("#gx"),b=$("#gb");if(x)x.textContent=m;if(b){b.disabled=false;b.textContent="Masuk"}if(location.hash==="#database")alert(m)}
-function fbForceChange(){return new Promise(res=>{CF.chres=res;CF.gate=false;$("#fbmodal").innerHTML=`<div class="dlg"><h3>Ganti kata sandi bawaan</h3><p class="mut" style="margin:0 0 6px">Akun ini masih memakai kata sandi bawaan. Buat kata sandi baru agar data aman.</p><label for="cp1">Kata sandi baru</label><input id="cp1" type="password" autocomplete="new-password"><label for="cp2">Ulangi kata sandi baru</label><input id="cp2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')fbDoForce()"><p id="cpx" role="alert" style="color:var(--reddk);margin:8px 0;min-height:1.3em;font-size:14px"></p><button id="cpb" class="r" style="width:100%" onclick="fbDoForce()">Simpan kata sandi</button><p style="margin:14px 0 0;text-align:center"><button class="g" onclick="fbForceDone()">Nanti saja</button></p></div>`;$("#fbmodal").style.display="block";setTimeout(()=>{const i=$("#cp1");if(i)i.focus()},50)})}
-function fbForceDone(){$("#fbmodal").style.display="none";const r=CF.chres;CF.chres=null;if(r)r()}
+ <p class="mut" style="margin:12px 0 0">Konfigurasi Firebase (apiKey dll.) memang tampil di aplikasi web dan bukan rahasia. Yang melindungi data adalah login dan Rules di atas. Jangan memakai mode test (<span class="ex">allow read, write: if true</span>) karena data terbuka untuk siapa saja.</p></div>`;if(!fbAdmin()){const c=$("#fbsetup");if(c)c.remove()}}
+/* akun: tolak, profil, ganti sandi, kelola pengguna */
+IC.users=IC.contacts;
+async function fbDeny(){const m="Akun ini belum terdaftar atau sudah dinonaktifkan oleh admin.";try{await CF.auth.signOut()}catch(e){}const x=$("#gx"),b=$("#gb");if(x)x.textContent=m;if(b){b.disabled=false;b.textContent="Masuk"}}
+function fbOfflineGate(){$("#fbmodal").innerHTML=`<div class="dlg"><h3>Tidak dapat terhubung</h3><p style="margin:6px 0 14px">Aplikasi memerlukan koneksi ke database untuk masuk. Periksa koneksi internet, lalu muat ulang.</p><button class="r" style="width:100%" onclick="location.reload()">Muat ulang</button></div>`;$("#fbmodal").style.display="block"}
+const fbClose=()=>{$("#fbmodal").style.display="none"};
+function fbForceChange(){return new Promise(res=>{CF.chres=res;CF.gate=false;$("#fbmodal").innerHTML=`<div class="dlg"><h3>Ganti kata sandi awal</h3><p class="mut" style="margin:0 0 6px">Akun Anda masih memakai kata sandi awal. Buat kata sandi baru agar akun aman.</p><label for="cp1">Kata sandi baru</label><input id="cp1" type="password" autocomplete="new-password"><label for="cp2">Ulangi kata sandi baru</label><input id="cp2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')fbDoForce()"><p id="cpx" role="alert" style="color:var(--reddk);margin:8px 0;min-height:1.3em;font-size:14px"></p><button id="cpb" class="r" style="width:100%" onclick="fbDoForce()">Simpan kata sandi</button><p style="margin:14px 0 0;text-align:center"><button class="g" onclick="fbForceDone()">Nanti saja</button></p></div>`;$("#fbmodal").style.display="block";setTimeout(()=>{const i=$("#cp1");if(i)i.focus()},50)})}
+function fbForceDone(){fbClose();const r=CF.chres;CF.chres=null;if(r)r()}
 async function fbDoForce(){const a=$("#cp1").value,b=$("#cp2").value,er=$("#cpx");if(a.length<6){er.textContent="Minimal 6 karakter.";return}if(a!==b){er.textContent="Kata sandi tidak sama.";return}if(a===FBDEF.p){er.textContent="Jangan memakai kata sandi bawaan.";return}
  try{await CF.auth.currentUser.updatePassword(a);await CF.fs.doc("eams_users/"+CF.user.uid).update({mustChange:false});CF.prof.mustChange=false;fbForceDone();fbNote("Kata sandi diganti")}catch(e){er.textContent=fbErr(e)}}
+/* profil kanan atas */
+function profUI(){let b=$("#profbtn");if(!b){b=document.createElement("div");b.id="profbtn";document.body.appendChild(b)}
+ const p=CF.prof;if(!CF.user||!p){b.style.display="none";b.innerHTML="";return}b.style.display="";
+ const nm=p.name||p.username,ini=nm.trim().split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?";
+ b.innerHTML=`<button class="pbtn" onclick="profToggle(event)" aria-haspopup="true" aria-label="Menu profil"><span class="av">${esc(ini)}</span><span class="pn">${esc(nm)}</span></button><div id="profmenu" hidden><div class="ph"><b>${esc(nm)}</b><small>@${esc(p.username)} · ${p.role==="admin"?"Admin":"Panitia"}</small></div><button onclick="profOpen()">Profil saya</button><button onclick="profMenuHide();fbLogout()">Keluar</button></div>`}
+function profMenuHide(){const m=$("#profmenu");if(m)m.hidden=true}
+function profToggle(e){e.stopPropagation();const m=$("#profmenu");if(m)m.hidden=!m.hidden}
+document.addEventListener("click",e=>{const b=$("#profbtn");if(b&&!b.contains(e.target))profMenuHide()});
+function profOpen(){profMenuHide();const p=CF.prof;if(!p)return;const f=(id,l,v)=>`<label for="${id}">${l}</label><input id="${id}" value="${esc(v||"")}">`,ex='style="color:var(--reddk);margin:8px 0;min-height:1.3em;font-size:14px"';
+ $("#fbmodal").innerHTML=`<div class="dlg" style="max-width:520px"><h3>Profil saya</h3><p class="mut" style="margin:0 0 10px">Username: <b>${esc(p.username)}</b> · Peran: <b>${p.role==="admin"?"Admin":"Panitia"}</b></p>
+ <div class="card"><b>Biodata</b>${f("pfn","Nama lengkap",p.name)}${f("pfp","No. HP",p.phone)}${f("pfj","Jabatan",p.jabatan)}${f("pfb","Bidang / seksi",p.bidang)}${f("pfa","Alamat",p.address)}<p id="pfx" role="alert" ${ex}></p><button class="r" onclick="profSaveBio()">Simpan biodata</button></div>
+ <div class="card"><b>Username</b>${f("pfu","Username baru",p.username)}<p id="pux" role="alert" ${ex}></p><button class="r" onclick="profSaveUser()">Ganti username</button></div>
+ <div class="card"><b>Kata sandi</b><label for="pw0">Kata sandi saat ini</label><input id="pw0" type="password" autocomplete="current-password"><label for="pw1">Kata sandi baru</label><input id="pw1" type="password" autocomplete="new-password"><label for="pw2">Ulangi kata sandi baru</label><input id="pw2" type="password" autocomplete="new-password"><p id="pwx" role="alert" ${ex}></p><button class="r" onclick="fbChangePw()">Ganti kata sandi</button></div>
+ <div class="cmfoot"><button class="g" onclick="fbClose()">Tutup</button></div></div>`;$("#fbmodal").style.display="block"}
+async function profSaveBio(){const er=$("#pfx"),d={name:$("#pfn").value.trim(),phone:$("#pfp").value.trim(),jabatan:$("#pfj").value.trim(),bidang:$("#pfb").value.trim(),address:$("#pfa").value.trim()};er.textContent="";if(!d.name){er.textContent="Nama lengkap wajib diisi.";return}
+ try{await CF.fs.doc("eams_users/"+CF.user.uid).update(d);Object.assign(CF.prof,d);profUI();fbNote("Biodata disimpan")}catch(e){er.textContent=fbErr(e)}}
+async function profSaveUser(){const er=$("#pux"),nu=$("#pfu").value.trim().toLowerCase(),old=CF.prof.username;er.textContent="";
+ if(!/^[a-z0-9._-]{3,30}$/.test(nu)){er.textContent="Username 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau strip.";return}if(nu===old){er.textContent="Username tidak berubah.";return}
+ try{if((await CF.fs.doc("eams_usernames/"+nu).get()).exists){er.textContent="Username sudah dipakai.";return}
+  const b=CF.fs.batch();b.delete(CF.fs.doc("eams_usernames/"+old));b.set(CF.fs.doc("eams_usernames/"+nu),{uid:CF.user.uid,email:CF.user.email});b.update(CF.fs.doc("eams_users/"+CF.user.uid),{username:nu});await b.commit();
+  CF.prof.username=nu;profUI();cloudUI();profOpen();fbNote("Username diganti menjadi "+nu)}catch(e){er.textContent=fbErr(e)}}
 async function fbChangePw(){const o=$("#pw0").value,a=$("#pw1").value,b=$("#pw2").value,er=$("#pwx");er.textContent="";if(!o||!a){er.textContent="Isi semua kolom.";return}if(a.length<6){er.textContent="Kata sandi baru minimal 6 karakter.";return}if(a!==b){er.textContent="Kata sandi baru tidak sama.";return}
  try{const u=CF.auth.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,o));await u.updatePassword(a);
   if(CF.prof&&CF.prof.mustChange){await CF.fs.doc("eams_users/"+u.uid).update({mustChange:false});CF.prof.mustChange=false}
   ["pw0","pw1","pw2"].forEach(i=>{$("#"+i).value=""});fbNote("Kata sandi diganti")}catch(e){er.textContent=fbErr(e)}}
-function fbAcctCards(){if(!CF.user||!CF.prof)return"";const adm=CF.prof.role==="admin",lb='style="color:var(--reddk);margin:8px 0;min-height:1.3em;font-size:14px"';
- let h=`<div class="card"><b>Akun saya</b><p class="mut" style="margin:6px 0 10px">Username: <b>${esc(fbName(CF.user))}</b> · Peran: <b>${adm?"Admin":"Panitia"}</b></p><div style="max-width:380px"><label for="pw0">Kata sandi saat ini</label><input id="pw0" type="password" autocomplete="current-password"><label for="pw1">Kata sandi baru</label><input id="pw1" type="password" autocomplete="new-password"><label for="pw2">Ulangi kata sandi baru</label><input id="pw2" type="password" autocomplete="new-password"><p id="pwx" role="alert" ${lb}></p><button class="r" onclick="fbChangePw()">Ganti kata sandi</button></div></div>`;
- if(adm)h+=`<div class="card"><b>Kelola akun</b><div id="ulist" style="margin:10px 0">Memuat…</div><div style="max-width:380px;border-top:1px solid #e3e8f0;padding-top:10px"><b>Tambah akun</b><label for="nu">Username</label><input id="nu" type="text" autocapitalize="none" spellcheck="false" placeholder="mis. panitia1"><label for="nn">Nama (opsional)</label><input id="nn" type="text"><label for="np">Kata sandi (min. 6 karakter)</label><input id="np" type="password" autocomplete="new-password"><label for="nr">Peran</label><select id="nr"><option value="panitia">Panitia</option><option value="admin">Admin</option></select><p id="nx" role="alert" ${lb}></p><button class="r" onclick="fbAddUser()">Tambah akun</button></div><p class="mut" style="margin:12px 0 0">Akun yang dinonaktifkan tidak bisa mengakses database. Reset kata sandi pengguna lain dilakukan lewat Firebase Console › Authentication.</p></div>`;
- return h}
-async function fbUsersLoad(){const el=$("#ulist");if(!el)return;try{const s=await CF.fs.collection("eams_users").get(),a=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.username).localeCompare(String(y.username)));
- el.innerHTML=a.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e3e8f0"><span><b>${esc(x.username||"")}</b> · ${esc(x.name||"")} <span class="mut">(${x.role==="admin"?"Admin":"Panitia"}${x.active?"":", nonaktif"})</span></span>${x.id===CF.user.uid?"":`<button class="g" onclick="fbToggleUser('${esc(x.id)}',${!x.active})">${x.active?"Nonaktifkan":"Aktifkan"}</button>`}</div>`).join("")||'<p class="mut">Belum ada akun.</p>'}catch(e){el.textContent=fbErr(e)}}
-async function fbToggleUser(id,v){try{await CF.fs.doc("eams_users/"+id).update({active:v});fbUsersLoad()}catch(e){alert(fbErr(e))}}
-async function fbAddUser(){const un=$("#nu").value.trim().toLowerCase(),nm=$("#nn").value.trim(),pw=$("#np").value,rl=$("#nr").value,er=$("#nx");er.textContent="";
+/* menu Pengaturan › Pengguna (admin) */
+var FBU=[],FBCAND=[];
+function usersPage(){if(!fbAdmin()){$("#app").innerHTML=`<h2>Pengaturan › Pengguna</h2><div class="card"><p style="margin:0">Menu ini hanya untuk admin.</p></div>`;return}
+ $("#app").innerHTML=`<h2>Pengaturan › Pengguna</h2>
+ <div class="card"><b>Akun pengguna</b><div id="ulist" style="margin-top:10px">Memuat…</div><p class="mut" style="margin:12px 0 0">Akun yang dinonaktifkan tidak bisa masuk. Pengguna dapat mengganti biodata, username, dan kata sandinya sendiri lewat profil di kanan atas. Reset kata sandi pengguna yang lupa dilakukan lewat Firebase Console › Authentication.</p></div>
+ <div class="card"><b>Anggota panitia yang belum punya akun</b><p class="mut" style="margin:4px 0 10px">Diambil dari menu Kepanitiaan pada kejuaraan yang sedang aktif. Pilih nama lalu buat akunnya.</p><div id="pcand"></div></div>`;fbUsersLoad()}
+async function fbUsersLoad(){const el=$("#ulist");if(!el)return;try{const s=await CF.fs.collection("eams_users").get();FBU=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((x,y)=>String(x.username).localeCompare(String(y.username)));
+ el.innerHTML=FBU.length?`<div style="overflow:auto"><table><tr><th>Username</th><th>Nama</th><th>Jabatan / Bidang</th><th>Peran</th><th>Status</th><th></th></tr>${FBU.map((x,i)=>`<tr><td><b>${esc(x.username)}</b></td><td>${esc(x.name||"")}</td><td>${esc([x.jabatan,x.bidang].filter(Boolean).join(" · "))}</td><td>${x.role==="admin"?"Admin":"Panitia"}</td><td>${x.active?"Aktif":"Nonaktif"}</td><td>${x.id===CF.user.uid?'<span class="mut">Anda</span>':`<button class="g" onclick="usrToggle(${i})">${x.active?"Nonaktifkan":"Aktifkan"}</button> <button class="g" onclick="usrRole(${i})">${x.role==="admin"?"Jadikan panitia":"Jadikan admin"}</button>`}</td></tr>`).join("")}</table></div>`:'<p class="mut">Belum ada akun.</p>';usrCand()}catch(e){el.textContent=fbErr(e)}}
+function usrCand(){const el=$("#pcand");if(!el)return;const taken=new Set(FBU.map(x=>String(x.panitiaNama||x.name||"").trim().toLowerCase())),seen=new Set();FBCAND=[];
+ if(db.active)db.com.filter(c=>c.ev===db.active).forEach(c=>{const k=String(c.nama||"").trim().toLowerCase();if(!k||taken.has(k)||seen.has(k))return;seen.add(k);FBCAND.push(c)});
+ el.innerHTML=!db.active?'<p class="mut">Buat atau pilih kejuaraan terlebih dahulu.</p>':FBCAND.length?`<div style="overflow:auto"><table><tr><th>Nama</th><th>Jabatan</th><th>Bidang</th><th>Kontak</th><th></th></tr>${FBCAND.map((c,i)=>`<tr><td>${esc(c.nama)}</td><td>${esc(c.jabatan||"")}</td><td>${esc(c.bidang||"")}</td><td>${esc(c.kontak||"")}</td><td><button class="r" onclick="usrNew(${i})">Buat akun</button></td></tr>`).join("")}</table></div>`:'<p class="mut">Semua anggota panitia sudah punya akun, atau susunan panitia belum diisi di menu Kepanitiaan.</p>'}
+async function usrToggle(i){const x=FBU[i];if(!x)return;try{await CF.fs.doc("eams_users/"+x.id).update({active:!x.active});fbUsersLoad()}catch(e){alert(fbErr(e))}}
+async function usrRole(i){const x=FBU[i];if(!x)return;const r=x.role==="admin"?"panitia":"admin";if(!confirm("Ubah peran "+x.username+" menjadi "+(r==="admin"?"Admin":"Panitia")+"?"))return;try{await CF.fs.doc("eams_users/"+x.id).update({role:r});fbUsersLoad()}catch(e){alert(fbErr(e))}}
+function usrNew(i){const c=FBCAND[i];if(!c)return;CF.nu=c;const base=String(c.nama).toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ")[0]||"user",a=new Uint32Array(2);crypto.getRandomValues(a);const pw=(a[0].toString(36)+a[1].toString(36)).slice(0,10);
+ $("#fbmodal").innerHTML=`<div class="dlg"><h3>Buat akun pengguna</h3><p style="margin:0 0 4px"><b>${esc(c.nama)}</b><br><span class="mut">${esc([c.jabatan,c.bidang].filter(Boolean).join(" · "))}${c.kontak?" · "+esc(c.kontak):""}</span></p>
+ <label for="nuu">Username</label><input id="nuu" value="${esc(base)}" autocapitalize="none" spellcheck="false"><label for="nup">Kata sandi awal</label><input id="nup" value="${esc(pw)}" spellcheck="false"><label for="nur">Peran</label><select id="nur"><option value="panitia">Panitia</option><option value="admin">Admin</option></select>
+ <p class="mut" style="margin:8px 0 0">Pengguna diminta mengganti kata sandi awal saat pertama kali masuk.</p><p id="nux" role="alert" style="color:var(--reddk);margin:8px 0;min-height:1.3em;font-size:14px"></p>
+ <div class="cmfoot"><button id="nub" class="r" onclick="usrCreate()">Buat akun</button><button class="g" onclick="fbClose()">Batal</button></div></div>`;$("#fbmodal").style.display="block"}
+async function usrCreate(){const c=CF.nu,un=$("#nuu").value.trim().toLowerCase(),pw=$("#nup").value,rl=$("#nur").value,er=$("#nux"),bt=$("#nub");er.textContent="";if(!c)return;
  if(!/^[a-z0-9._-]{3,30}$/.test(un)){er.textContent="Username 3–30 karakter: huruf kecil, angka, titik, garis bawah, atau strip.";return}if(pw.length<6){er.textContent="Kata sandi minimal 6 karakter.";return}
- let sec=null;try{sec=firebase.apps.find(a=>a.name==="sec")||firebase.initializeApp(FBCFG,"sec");const c=await sec.auth().createUserWithEmailAndPassword(fbEm(un),pw);
-  await CF.fs.doc("eams_users/"+c.user.uid).set({username:un,name:nm||un,role:rl==="admin"?"admin":"panitia",active:true,mustChange:false,at:firebase.firestore.FieldValue.serverTimestamp(),by:fbName(CF.user)});
-  await sec.auth().signOut();["nu","nn","np"].forEach(i=>{$("#"+i).value=""});fbNote("Akun "+un+" dibuat");fbUsersLoad()}
- catch(e){er.textContent=fbErr(e);try{if(sec)await sec.auth().signOut()}catch(x){}}}
+ bt.disabled=true;bt.textContent="Membuat…";let sec=null,cu=null;
+ try{if((await CF.fs.doc("eams_usernames/"+un).get()).exists){er.textContent="Username sudah dipakai.";bt.disabled=false;bt.textContent="Buat akun";return}
+  const em="u"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+FBDOM,ts=firebase.firestore.FieldValue.serverTimestamp();
+  sec=firebase.apps.find(a=>a.name==="sec")||firebase.initializeApp(FBCFG,"sec");cu=(await sec.auth().createUserWithEmailAndPassword(em,pw)).user;
+  const b=CF.fs.batch();b.set(CF.fs.doc("eams_users/"+cu.uid),{username:un,name:c.nama,panitiaNama:c.nama,jabatan:c.jabatan||"",bidang:c.bidang||"",phone:c.kontak||"",address:"",role:rl==="admin"?"admin":"panitia",active:true,mustChange:true,at:ts,by:fbName(CF.user)});
+  b.set(CF.fs.doc("eams_usernames/"+un),{uid:cu.uid,email:em});await b.commit();cu=null;await sec.auth().signOut();CF.nu=null;
+  $("#fbmodal").innerHTML=`<div class="dlg"><h3>Akun dibuat</h3><p style="margin:6px 0">Berikan data ini kepada <b>${esc(c.nama)}</b>:</p><div class="rules" style="white-space:pre-wrap">Username     : ${esc(un)}\nKata sandi   : ${esc(pw)}</div><p class="mut" style="margin:10px 0 14px">Kata sandi ini tidak ditampilkan lagi setelah dialog ditutup.</p><div class="cmfoot"><button class="r" onclick="fbClose()">Selesai</button></div></div>`;fbUsersLoad()}
+ catch(e){er.textContent=fbErr(e);bt.disabled=false;bt.textContent="Buat akun";if(cu){try{await cu.delete()}catch(x){}}try{if(sec)await sec.auth().signOut()}catch(x){}}}
 fbInit();
 
 route();
