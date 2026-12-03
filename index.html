@@ -36,7 +36,7 @@ th{color:var(--mut);font-weight:600}.row{display:flex;gap:10px;flex-wrap:wrap;al
 .kop{display:flex;gap:14px;align-items:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px;text-align:center}
 .kop img{height:64px}.kop div{flex:1}.kop h3{margin:0;font-size:17px}.kop p{margin:0;font-size:12px}
 .sheet .meta td{padding:0 6px 0 0;border:0}.sheet .body{white-space:pre-wrap;text-align:justify;margin:14px 0}
-.ttd{margin-left:55%;text-align:center;margin-top:24px}
+.ttd2{display:grid;grid-template-columns:1fr 1fr;gap:12%;margin-top:24px;text-align:center;break-inside:avoid}.tcol{min-width:0}
 @media(max-width:760px){aside{position:static;width:auto}main{margin:0;padding:14px}.sheet{padding:20px}}
 @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#modal{position:static;background:none;padding:0;display:block!important}
 #printArea{position:absolute;left:0;top:0;width:100%}.sheet{margin:0;max-width:none;page-break-after:always;min-height:0}}
@@ -125,7 +125,7 @@ function letters(){const cs=db.contacts.filter(c=>c.ev===db.active),e=ev();
  <div><label>Nomor berikutnya</label><div class="ex" id="ln"></div></div></div>
  <div class="row"><div><label>Perihal</label><input id="lp"></div><div><label>Lampiran</label><input id="ll" value="-"></div></div>
  <label>Isi surat (variabel: {{penerima}} {{alamat}} {{kejuaraan}} {{tanggal_event}} {{tempat}})</label><textarea id="lb">${esc(TPL(TYPES[0]))}</textarea>
- <div class="row"><div><label>Penandatangan</label><select id="ls"><option value="k">Ketua Acara — ${esc(e.chair||"belum diisi")}</option><option value="s" selected>Sekretaris — ${esc(e.sec||"belum diisi")}</option></select></div><div><label>Pada surat</label><label style="color:var(--tx)"><input style="width:auto" id="lt1" type="checkbox" checked> Tanda tangan</label><label style="color:var(--tx)"><input style="width:auto" id="lt2" type="checkbox" checked> Stempel</label></div></div>
+ <div class="row"><div><label>Penandatangan</label><select id="ls"><option value="b" selected>Ketua Pelaksana (kanan) &amp; Sekretaris (kiri)</option><option value="k">Ketua Pelaksana saja — ${esc(e.chair||"belum diisi")}</option><option value="s">Sekretaris saja — ${esc(e.sec||"belum diisi")}</option></select></div><div><label>Pada surat</label><label style="color:var(--tx)"><input style="width:auto" id="lt1" type="checkbox" checked> Tanda tangan</label><label style="color:var(--tx)"><input style="width:auto" id="lt2" type="checkbox" checked> Stempel</label></div></div>
  <label>Penerima (pilih lebih dari satu untuk membuat surat massal)</label>
  <div class="pick">${cs.length?`<label><input type="checkbox" onchange="document.querySelectorAll('.rc').forEach(x=>x.checked=this.checked)"> <b>Pilih semua</b></label>`+cs.map(c=>`<label><input class="rc" type="checkbox" value="${c.id}"> ${esc(c.name)} <span class="tag">${c.type}</span></label>`).join(""):'<div class="empty">Tambahkan penerima di menu Master Data.</div>'}</div>
  <p><button class="r" onclick="gen()">Buat dan pratinjau</button></p></div>`;prev()}
@@ -134,12 +134,14 @@ function fill(s,c,e){return s.replace(/{{penerima}}/g,c.name).replace(/{{alamat}
 function gen(){const ids=[...document.querySelectorAll(".rc:checked")].map(x=>x.value);if(!ids.length){alert("Pilih minimal satu penerima.");return}
  const t=$("#lt").value,d=$("#ld").value||today(),e=ev(),made=[];
  if(ids.length>1&&!confirm(`Membuat ${ids.length} surat. Nomor akan terpakai berurutan. Lanjutkan?`))return;
- ids.forEach(id=>{const c=db.contacts.find(x=>x.id===id);made.push({id:uid(),ev:db.active,type:t,no:takeNo(t,d),date:d,rcpt:c.name,addr:c.addr,perihal:$("#lp").value,lamp:$("#ll").value,body:fill($("#lb").value,c,e),sk:$("#ls").value,signer:$("#ls").value==="k"?e.chair:e.sec,jabatan:$("#ls").value==="k"?"Ketua Panitia":"Sekretaris",useTtd:$("#lt1").checked,useStp:$("#lt2").checked,status:"Draft"})});
+ ids.forEach(id=>{const c=db.contacts.find(x=>x.id===id);made.push({id:uid(),ev:db.active,type:t,no:takeNo(t,d),date:d,rcpt:c.name,addr:c.addr,perihal:$("#lp").value,lamp:$("#ll").value,body:fill($("#lb").value,c,e),sk:$("#ls").value,nk:e.chair,ns:e.sec,signer:$("#ls").value==="s"?e.sec:e.chair,jabatan:$("#ls").value==="s"?"Sekretaris":"Ketua Pelaksana",useTtd:$("#lt1").checked,useStp:$("#lt2").checked,status:"Draft"})});
  db.letters.push(...made);save();show(made);prev()}
-function sheet(l){const e=ev()||{},sg=e.sig||{},k=l.sk==="k"?"ketua":"sek";return `<div class="sheet">${kopHtml(e,l.type)}
+function sheet(l){const e=ev()||{},sg=e.sig||{},kOn=l.sk==="b"||l.sk==="k",sOn=l.sk==="b"||l.sk==="s",nK=l.nk??(l.sk==="k"?l.signer:e.chair),nS=l.ns??(l.sk==="s"?l.signer:e.sec);
+ const col=(key,jab,name,stamp)=>`<div class="tcol"><div>${jab}</div><div style="height:90px;position:relative">${stamp&&l.useStp&&sg.stempel?`<img src="${sg.stempel.img}" alt="" style="position:absolute;left:-22%;top:-16px;height:84px;opacity:.85">`:""}${l.useTtd&&sg[key]?`<img src="${sg[key].img}" alt="" style="position:absolute;left:50%;top:4px;height:78px;transform:translateX(-50%)">`:""}</div><u><b>${esc(name||"")}</b></u></div>`;
+ return `<div class="sheet">${kopHtml(e,l.type)}
  <table class="meta"><tr><td>Nomor</td><td>: ${esc(l.no)}</td><td style="text-align:right">${esc(fdate(l.date))}</td></tr><tr><td>Lampiran</td><td colspan="2">: ${esc(l.lamp)}</td></tr><tr><td>Perihal</td><td colspan="2">: <b>${esc(l.perihal||l.type)}</b></td></tr></table>
  <p>Kepada Yth.<br><b>${esc(l.rcpt)}</b><br>${esc(l.addr||"")}</p><div class="body">${esc(l.body)}</div>
- <div class="ttd">${esc(l.jabatan)}<div style="height:90px;position:relative">${l.useTtd&&sg[k]?`<img src="${sg[k].img}" alt="" style="position:absolute;left:50%;top:4px;height:78px;transform:translateX(-50%)">`:""}${l.useStp&&sg.stempel?`<img src="${sg.stempel.img}" alt="" style="position:absolute;left:8%;top:2px;height:84px;opacity:.85">`:""}</div><u><b>${esc(l.signer)}</b></u></div></div>`}
+ <div class="ttd2">${sOn?col("sek","Sekretaris",nS,!kOn):"<span></span>"}${kOn?col("ketua","Ketua Pelaksana",nK,true):"<span></span>"}</div></div>`}
 function show(ls){$("#printArea").innerHTML=ls.map(sheet).join("");$("#modal").style.display="block"}
 function closeM(){$("#modal").style.display="none"}
 
