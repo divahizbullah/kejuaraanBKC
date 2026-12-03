@@ -164,6 +164,7 @@ a.elogo.add{border:1.5px dashed #c3cad6;background:#f7f8fb;color:var(--mut);font
  #nav .gsub a .l{display:inline}#nav .gsub a .s{display:none}#nav .gsub a svg{width:21px;height:21px}
  #nav .gsub a.on::before{display:block;left:0;right:auto;top:10px;bottom:10px;width:4px;height:auto;border-radius:0 4px 4px 0}
 }
+.bmr{display:grid;grid-template-columns:28px 1fr auto 42px 42px 42px;gap:8px;align-items:center;margin:8px 0}.bmr .no{color:var(--mut);font-weight:600;text-align:center}.bmr button{padding:0;min-height:42px}@media(max-width:700px){.bmr{grid-template-columns:24px 1fr 42px 42px 42px}.bmr .tag{display:none}.bmr button.r{grid-column:3/-1}}
 </style>
 </head>
 <body>
@@ -242,7 +243,7 @@ function progChart(rows,w=640,h=230){const L=40,R=14,T=14,B=34,pw=w-L-R,ph=h-T-B
  const pl=(pts,c,dash)=>pts.length>1?`<polyline fill="none" stroke="${c}" stroke-width="2.5" ${dash?'stroke-dasharray="6 5"':""} points="${pts.map(p=>p[0]+","+p[1]).join(" ")}"/>`:"";
  const lb=rows.map((r,i)=>`<text x="${X(i)}" y="${h-12}" font-size="11" text-anchor="middle" fill="#66728a">${mShort(r.m)}</text>`).join("");
  return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto" role="img" aria-label="Grafik target dan capaian progres per bulan">${g}${lb}${pl(tp,"#14213d",1)}${tp.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#14213d"/>`).join("")}${pl(ap,"#c1272d")}${ap.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#c1272d"/><text x="${p[0]}" y="${p[1]-9}" font-size="11" font-weight="700" text-anchor="middle" fill="#c1272d">${p[2]}%</text>`).join("")}</svg><div style="font-size:12px;color:#66728a;display:flex;gap:16px;flex-wrap:wrap"><span><b style="color:#14213d">- - ●</b> Target kumulatif</span><span><b style="color:#c1272d">━ ●</b> Capaian aktual</span></div>`}
-function progBid(p){const g={};p.tasks.forEach(t=>(g[t.bid]=g[t.bid]||[]).push(t.pct));return Object.entries(g).map(([b,a])=>[b,Math.round(a.reduce((x,y)=>x+y,0)/a.length),a.length]).sort((x,y)=>ix(BID,x[0])-ix(BID,y[0]))}
+function progBid(p){const g={};p.tasks.forEach(t=>(g[t.bid]=g[t.bid]||[]).push(t.pct));return Object.entries(g).map(([b,a])=>[b,Math.round(a.reduce((x,y)=>x+y,0)/a.length),a.length]).sort((x,y)=>ix(bidList(),x[0])-ix(bidList(),y[0]))}
 const bar=v=>`<div class="pbar"><i style="width:${v}%"></i></div>`;
 function progress(){const e=ev(),p=progOf(),rows=progRows(),now=progNow(rows),all=progAll(p),lock=!!p.lock,days=e.date?Math.ceil((new Date(e.date+"T00:00")-new Date())/864e5):null,done=p.tasks.filter(t=>t.pct>=100).length;
  const warn=!e.date?`<p class="mut">Tanggal pelaksanaan belum diisi di Pengaturan › Kejuaraan, jadi rentang bulan dibuat 12 bulan dari bulan mulai.</p>`:"";
@@ -255,7 +256,7 @@ function progress(){const e=ev(),p=progOf(),rows=progRows(),now=progNow(rows),al
  <table style="margin-top:10px"><tr><th>Bulan</th><th style="width:96px">Target %</th><th style="width:96px">Capaian %</th><th>Status</th><th>Catatan / evaluasi</th></tr>${rows.map(r=>`<tr><td><b>${mLab(r.m)}</b>${r.isCur?' <span class="tag">bulan ini</span>':""}</td><td><input type="number" min="0" max="100" value="${r.t??""}" onchange="progSet('${r.m}','tgt',this.value)"></td><td><input type="number" min="0" max="100" value="${r.a??""}" placeholder="${r.isCur&&!r.manual?"otomatis":""}" onchange="progSet('${r.m}','act',this.value)"></td><td><span class="bd" style="background:${r.c}">${r.st}</span></td><td><input value="${esc(p.note[r.m]||"")}" onchange="progSet('${r.m}','note',this.value)" placeholder="Hambatan, keputusan, tindak lanjut"></td></tr>`).join("")}</table></div>
  <div class="card"><b>Rencana kerja per bulan</b><p class="mut" style="margin:4px 0 8px">Tambahkan pekerjaan di bulan yang direncanakan, lalu geser progresnya.</p>${rows.map(r=>`<details class="pm" ${PGO.has(r.m)?"open":""} ontoggle="progTog('${r.m}',this.open)"><summary><b>${mLab(r.m)}</b> <span class="mut">· ${r.tasks.length} pekerjaan${r.tasks.length?" · rata-rata "+Math.round(r.tasks.reduce((a,x)=>a+x.pct,0)/r.tasks.length)+"%":""}</span></summary>
  ${r.tasks.length?`<table><tr><th>Pekerjaan</th><th>Bidang</th><th>PJ</th><th>Tenggat</th><th style="width:210px">Progres</th><th></th></tr>${r.tasks.map(t=>`<tr><td>${esc(t.title)}${t.note?`<div class="mut" style="font-size:12px">${esc(t.note)}</div>`:""}</td><td><span class="tag">${esc(t.bid)}</span></td><td>${esc(t.pic||"-")}</td><td>${t.due?fdate(t.due):"-"}</td><td><div style="display:flex;gap:6px;align-items:center"><input type="range" min="0" max="100" step="5" value="${t.pct}" style="padding:0" oninput="this.nextElementSibling.textContent=this.value+'%'" onchange="progPct('${t.id}',this.value)"><b style="width:44px">${t.pct}%</b></div></td><td><button class="g" onclick="progDel('${t.id}')">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada pekerjaan di bulan ini.</div>'}
- <div class="row" style="margin-top:8px"><div style="flex:3"><label>Pekerjaan baru</label><input id="pt-${r.m}" placeholder="mis. Surat izin kepolisian terbit"></div><div><label>Bidang</label><select id="pb-${r.m}">${BID.map(b=>`<option>${b}</option>`).join("")}</select></div><div><label>Penanggung jawab</label><input id="pp-${r.m}"></div><div><label>Tenggat</label><input id="pd-${r.m}" type="date"></div><div style="flex:0 0 auto"><button onclick="progAdd('${r.m}')">Tambah</button></div></div></details>`).join("")}</div></fieldset>
+ <div class="row" style="margin-top:8px"><div style="flex:3"><label>Pekerjaan baru</label><input id="pt-${r.m}" placeholder="mis. Surat izin kepolisian terbit"></div><div><label>Bidang</label><select id="pb-${r.m}">${bidList().map(b=>`<option>${esc(b)}</option>`).join("")}</select></div><div><label>Penanggung jawab</label><input id="pp-${r.m}"></div><div><label>Tenggat</label><input id="pd-${r.m}" type="date"></div><div style="flex:0 0 auto"><button onclick="progAdd('${r.m}')">Tambah</button></div></div></details>`).join("")}</div></fieldset>
  <div class="card"><b>Progres per bidang</b>${progBid(p).length?progBid(p).map(([b,v,n])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(b)} <span class="mut">(${n} pekerjaan)</span></span><b>${v}%</b></div>${bar(v)}</div>`).join(""):'<div class="empty">Belum ada pekerjaan yang tercatat.</div>'}</div>`}
 function progStart(v){if(!v)return;const p=progOf();p.start=v;save();progress()}
 function progAutoBtn(){if(!confirm("Target semua bulan akan diganti dengan kenaikan bertahap sampai 100% di bulan pelaksanaan. Lanjutkan?"))return;progAuto(ev());save();progress()}
@@ -523,24 +524,25 @@ async function upKopLogo(f){if(!f)return;try{kopTarget();ev().kop.logoR=await sh
 const BID=["Pelindung","Penasihat","Pimpinan Panitia","Sekretariat","Bendahara & Keuangan","Pertandingan","Perwasitan","Acara","Humas & Publikasi","Konsumsi","Perlengkapan","Keamanan","Kesehatan","Dokumentasi","Sponsorship"];
 const JAB=["Pelindung","Penasihat","Ketua Panitia","Wakil Ketua","Sekretaris","Wakil Sekretaris","Bendahara","Koordinator","Anggota"];
 const ix=(a,v)=>{const i=a.indexOf(v);return i<0?99:i};
-function groupedCom(){const g={};db.com.filter(c=>c.ev===db.active).sort((x,y)=>ix(BID,x.bidang)-ix(BID,y.bidang)||ix(JAB,x.jabatan)-ix(JAB,y.jabatan)).forEach(c=>(g[c.bidang]=g[c.bidang]||[]).push(c));return g}
+function bidList(){const e=ev();if(!e.bidang)e.bidang=BID.slice();db.com.forEach(c=>{if(c.ev===db.active&&!e.bidang.includes(c.bidang))e.bidang.push(c.bidang)});return e.bidang}
+function groupedCom(){const g={};const BL=bidList();db.com.filter(c=>c.ev===db.active).sort((x,y)=>ix(BL,x.bidang)-ix(BL,y.bidang)||ix(JAB,x.jabatan)-ix(JAB,y.jabatan)).forEach(c=>(g[c.bidang]=g[c.bidang]||[]).push(c));return g}
 function committee(){const g=groupedCom(),pc=db.contacts.filter(c=>c.ev===db.active&&["Panitia","Pengurus"].includes(c.type)),opt=a=>a.map(x=>`<option value="${esc(x)}">`).join(""),tot=db.com.filter(c=>c.ev===db.active).length;
  $("#app").innerHTML=`<h2>Kepanitiaan</h2><div class="card"><div class="row">
- <div style="flex:3"><label>1. Ketik nama bidang / seksi</label><input id="pb" list="bl" placeholder="mis. Pertandingan" onkeydown="if(event.key==='Enter'){event.preventDefault();openCom($('#pb').value)}"></div>
- <div style="flex:0"><button class="r" onclick="openCom($('#pb').value)">Isi anggota bidang</button></div></div>
- <datalist id="bl">${opt(BID)}</datalist><datalist id="jl">${opt(JAB)}</datalist><datalist id="nl">${opt(pc.map(c=>c.name))}</datalist>
- <p class="mut" style="margin:10px 0 0">2. Pop-up akan terbuka untuk mengisi semua nama dan jabatan di bidang tersebut. Jika bidang sudah ada, daftarnya dimuat dan bisa diubah. Jabatan Ketua Panitia dan Sekretaris pada bidang Pimpinan Panitia otomatis menjadi penandatangan di menu Buat Surat.</p></div>
+ <div style="flex:3"><label for="pb">1. Pilih bidang / seksi</label><select id="pb" onkeydown="if(event.key==='Enter'){event.preventDefault();openCom(this.value)}"><option value="">— Pilih bidang / seksi —</option>${bidList().map(b=>`<option value="${esc(b)}">${esc(b)}${g[b]?` (${g[b].length} orang)`:""}</option>`).join("")}</select></div>
+ <div style="flex:0"><button class="r" style="white-space:nowrap" onclick="openCom($('#pb').value)">Isi anggota bidang</button></div><div style="flex:0"><button class="g" style="white-space:nowrap" onclick="openBid()">Atur daftar bidang</button></div></div>
+ <datalist id="jl">${opt(JAB)}</datalist><datalist id="nl">${opt(pc.map(c=>c.name))}</datalist>
+ <p class="mut" style="margin:10px 0 0">2. Pop-up akan terbuka untuk mengisi semua nama dan jabatan di bidang yang dipilih. Jika bidang sudah berisi anggota, daftarnya dimuat dan bisa diubah. Butuh bidang atau seksi lain? Atur dulu lewat “Atur daftar bidang”. Jabatan Ketua Panitia dan Sekretaris pada bidang Pimpinan Panitia otomatis menjadi penandatangan di menu Buat Surat.</p></div>
  ${Object.keys(g).length?`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><span class="mut">${Object.keys(g).length} bidang · ${tot} orang</span><span style="margin-left:auto"></span><button onclick="printCom()">Cetak susunan panitia</button></div>`+Object.entries(g).map(([b,m])=>`<div class="card"><div class="bcard-h"><b>${esc(b)} <span class="tag">${m.length} orang</span></b><button class="g" onclick="openCom(this.dataset.b)" data-b="${esc(b)}">Tambah / ubah anggota</button><button class="g" onclick="delBid(this.dataset.b)" data-b="${esc(b)}">Hapus bidang</button></div><table><tr><th style="width:36px">No</th><th>Jabatan</th><th>Nama</th><th>Kontak</th><th></th></tr>${m.map((c,i)=>`<tr><td>${i+1}</td><td>${esc(c.jabatan)}</td><td>${esc(c.nama)}</td><td>${esc(c.kontak)}</td><td style="width:80px"><button class="g" style="min-height:34px;padding:6px 10px" onclick="delCom('${c.id}')">Hapus</button></td></tr>`).join("")}</table></div>`).join(""):'<div class="empty">Belum ada susunan panitia. Mulailah dari Pimpinan Panitia: ketua, sekretaris, dan bendahara.</div>'}`}
 
 /* ---- pop-up isi anggota bidang ---- */
 let CM=null;
-function openCom(name){name=(name||"").trim();if(!name){alert("Isi nama bidang terlebih dahulu.");const i=$("#pb");if(i)i.focus();return}
- const ex=Object.keys(groupedCom()).find(b=>b.toLowerCase()===name.toLowerCase()),bn=ex||name;
- const rows=ex?groupedCom()[ex].map(c=>({jabatan:c.jabatan,nama:c.nama,kontak:c.kontak||""})):[{jabatan:/^(Pelindung|Penasihat)$/.test(bn)?bn:"Anggota",nama:"",kontak:""}];
- CM={orig:ex||null,bidang:bn,rows};drawCM();$("#cmodal").style.display="block";setTimeout(()=>{const f=document.querySelector("#cmodal .cmr input[data-f=nama]");if(f)f.focus()},30)}
+function openCom(name){name=(name||"").trim();if(!name){alert("Pilih bidang / seksi terlebih dahulu. Jika belum ada di daftar, klik “Atur daftar bidang”.");const i=$("#pb");if(i)i.focus();return}
+ const g=groupedCom(),bn=bidList().find(b=>b.toLowerCase()===name.toLowerCase())||name,ex=!!g[bn];
+ const rows=ex?g[bn].map(c=>({jabatan:c.jabatan,nama:c.nama,kontak:c.kontak||""})):[{jabatan:/^(Pelindung|Penasihat)$/.test(bn)?bn:"Anggota",nama:"",kontak:""}];
+ CM={orig:ex?bn:null,bidang:bn,rows};drawCM();$("#cmodal").style.display="block";setTimeout(()=>{const f=document.querySelector("#cmodal .cmr input[data-f=nama]");if(f)f.focus()},30)}
 function drawCM(focusLast){const r=CM.rows;
  $("#cmodal").innerHTML=`<div class="dlg"><h3 id="cmt">${CM.orig?"Ubah anggota bidang":"Isi anggota bidang"}</h3><p class="mut" style="margin:0 0 10px">Tambahkan semua nama yang ada di bidang ini. Tekan <b>Enter</b> di kolom kontak untuk menambah baris baru.</p>
- <label>Nama bidang</label><input value="${esc(CM.bidang)}" list="bl" oninput="CM.bidang=this.value">
+ <p style="margin:0"><span class="tag" style="font-size:14.5px;padding:4px 12px">${esc(CM.bidang)}</span></p>
  <div class="cmr hd" style="margin-top:14px"><span></span><span>Jabatan</span><span>Nama</span><span>Kontak (opsional)</span><span></span></div>
  ${r.map((x,i)=>`<div class="cmr"><span class="no">${i+1}</span><input data-f="jabatan" list="jl" value="${esc(x.jabatan)}" placeholder="Jabatan" oninput="CM.rows[${i}].jabatan=this.value"><input data-f="nama" list="nl" value="${esc(x.nama)}" placeholder="Nama lengkap" oninput="CM.rows[${i}].nama=this.value" onchange="cmFill(${i})"><input data-f="kontak" value="${esc(x.kontak)}" placeholder="No. HP" oninput="CM.rows[${i}].kontak=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();cmAdd()}"><button class="g" title="Hapus baris" aria-label="Hapus baris ${i+1}" onclick="cmDel(${i})">✕</button></div>`).join("")}
  <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="g" onclick="cmAdd()">+ Tambah baris</button></div>
@@ -553,17 +555,34 @@ function cmFill(i){const x=CM.rows[i];if(x.kontak||!x.nama)return;const m=db.con
 function cmBulk(){const t=$("#cmbulk").value.split(/\n/).map(v=>v.trim()).filter(Boolean);if(!t.length)return;
  CM.rows=CM.rows.filter(x=>x.nama.trim());t.forEach(l=>{const m=l.match(/^(.+?)\s+[-–:]\s+(.+)$/);CM.rows.push(m?{jabatan:m[1].trim(),nama:m[2].trim(),kontak:""}:{jabatan:"Anggota",nama:l.replace(/^\d+[.)]\s*/,""),kontak:""})});drawCM()}
 function closeCM(){$("#cmodal").style.display="none";CM=null}
-function saveCM(){const bn=CM.bidang.trim();if(!bn){alert("Nama bidang wajib diisi.");return}
- const rows=CM.rows.filter(x=>x.nama.trim());if(!rows.length){alert("Isi minimal satu nama anggota.");return}
- const clash=Object.keys(groupedCom()).find(b=>b.toLowerCase()===bn.toLowerCase()&&b!==CM.orig);if(clash&&!confirm(`Bidang “${clash}” sudah ada. Gabungkan ke bidang tersebut? (daftar lama bidang itu akan diganti)`))return;
- const rm=new Set([CM.orig,clash].filter(Boolean)),fin=clash||bn;
- db.com=db.com.filter(c=>!(c.ev===db.active&&rm.has(c.bidang)));
- rows.forEach(x=>{const n=x.nama.trim(),m=db.contacts.find(c=>c.ev===db.active&&c.name===n);db.com.push({id:uid(),ev:db.active,bidang:fin,jabatan:x.jabatan.trim()||"Anggota",nama:n,kontak:x.kontak.trim()||(m?m.contact||"":"")})});
- if(fin==="Pimpinan Panitia"){const e=ev();rows.forEach(x=>{if(x.jabatan.trim()==="Ketua Panitia")e.chair=x.nama.trim();if(x.jabatan.trim()==="Sekretaris")e.sec=x.nama.trim()})}
+function saveCM(){const bn=CM.bidang;const rows=CM.rows.filter(x=>x.nama.trim());if(!rows.length){alert("Isi minimal satu nama anggota.");return}
+ db.com=db.com.filter(c=>!(c.ev===db.active&&c.bidang===bn));
+ rows.forEach(x=>{const n=x.nama.trim(),m=db.contacts.find(c=>c.ev===db.active&&c.name===n);db.com.push({id:uid(),ev:db.active,bidang:bn,jabatan:x.jabatan.trim()||"Anggota",nama:n,kontak:x.kontak.trim()||(m?m.contact||"":"")})});
+ if(bn==="Pimpinan Panitia"){const e=ev();rows.forEach(x=>{if(x.jabatan.trim()==="Ketua Panitia")e.chair=x.nama.trim();if(x.jabatan.trim()==="Sekretaris")e.sec=x.nama.trim()})}
  save();closeCM();committee()}
 function delCom(id){if(confirm("Hapus anggota ini dari susunan panitia?")){db.com=db.com.filter(c=>c.id!==id);save();committee()}}
 function delBid(b){if(confirm(`Hapus bidang “${b}” beserta seluruh anggotanya?`)){db.com=db.com.filter(c=>!(c.ev===db.active&&c.bidang===b));save();committee()}}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&CM)closeCM()});
+let BMO=false;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(CM)closeCM();else if(BMO)closeBM()}});
+const bidHas=(v,skip)=>bidList().some((b,i)=>i!==skip&&b.toLowerCase()===v.toLowerCase());
+function openBid(){BMO=true;drawBM();$("#cmodal").style.display="block"}
+function closeBM(){BMO=false;$("#cmodal").style.display="none";committee()}
+function drawBM(focusNew){const l=bidList(),cnt={};db.com.forEach(c=>{if(c.ev===db.active)cnt[c.bidang]=(cnt[c.bidang]||0)+1});
+ $("#cmodal").innerHTML=`<div class="dlg"><h3 id="cmt">Atur daftar bidang / seksi</h3><p class="mut" style="margin:0 0 10px">Tentukan bidang atau seksi yang tersedia sebagai pilihan di Kepanitiaan (dan di Progres Persiapan). Mengganti nama otomatis memperbarui anggota di bidang itu. Bidang “Pimpinan Panitia” dipakai untuk penandatangan otomatis, sebaiknya jangan diganti namanya.</p>
+ ${l.map((b,i)=>`<div class="bmr"><span class="no">${i+1}</span><input value="${esc(b)}" onchange="bidRename(${i},this.value)" aria-label="Nama bidang ${i+1}"><span class="tag">${cnt[b]||0} orang</span><button class="g" onclick="bidMove(${i},-1)" aria-label="Naikkan">↑</button><button class="g" onclick="bidMove(${i},1)" aria-label="Turunkan">↓</button><button class="g" onclick="bidDelete(${i})" aria-label="Hapus bidang">✕</button></div>`).join("")}
+ <div class="bmr"><span class="no">+</span><input id="bnew" placeholder="Nama bidang / seksi baru" onkeydown="if(event.key==='Enter'){event.preventDefault();bidAdd()}"><button class="r" style="grid-column:3/-1" onclick="bidAdd()">Tambah</button></div>
+ <div class="cmfoot"><button class="g" onclick="bidReset()">Kembalikan ke daftar bawaan</button><button class="r" onclick="closeBM()">Selesai</button></div></div>`;
+ if(focusNew){const i=$("#bnew");if(i)i.focus()}}
+function bidRename(i,v){const l=bidList(),old=l[i];v=v.trim();if(!v){alert("Nama bidang tidak boleh kosong.");drawBM();return}if(v===old)return;
+ if(bidHas(v,i)){alert("Bidang dengan nama itu sudah ada.");drawBM();return}
+ if(old==="Pimpinan Panitia"&&!confirm("Bidang ini dipakai untuk penandatangan otomatis (Ketua & Sekretaris). Tetap ganti nama?")){drawBM();return}
+ l[i]=v;db.com.forEach(c=>{if(c.ev===db.active&&c.bidang===old)c.bidang=v});try{progOf().tasks.forEach(t=>{if(t.bid===old)t.bid=v})}catch(x){}save();drawBM()}
+function bidMove(i,d){const l=bidList(),j=i+d;if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];save();drawBM()}
+function bidDelete(i){const l=bidList(),b=l[i],n=db.com.filter(c=>c.ev===db.active&&c.bidang===b).length;
+ if(!confirm(n?`Hapus bidang “${b}” beserta ${n} anggotanya?`:`Hapus bidang “${b}” dari daftar pilihan?`))return;
+ l.splice(i,1);db.com=db.com.filter(c=>!(c.ev===db.active&&c.bidang===b));save();drawBM()}
+function bidAdd(){const i=$("#bnew"),v=i.value.trim();if(!v)return;if(bidHas(v)){alert("Bidang dengan nama itu sudah ada.");return}bidList().push(v);save();drawBM(true)}
+function bidReset(){if(!confirm("Kembalikan daftar ke bawaan? Bidang tambahan tanpa anggota akan dihapus dari daftar; bidang yang sudah punya anggota tetap dipertahankan."))return;ev().bidang=BID.slice();save();drawBM()}
 const ROMC=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX"];
 function printCom(){const e=ev(),g=groupedCom();if(!Object.keys(g).length){alert("Belum ada susunan panitia untuk dicetak.");return}
  $("#printArea").innerHTML=`<div class="sheet">${kopHtml(e,"Surat Keputusan")}<h3 style="text-align:center;margin:10px 0">SUSUNAN PANITIA<br>${esc(e.name)}</h3>${Object.entries(g).map(([b,m],k)=>`<div style="break-inside:avoid"><p class="bh3">${ROMC[k]||k+1}. ${esc(b.toUpperCase())}</p><table class="pk">${m.map((c,i)=>`<tr><td class="n">${i+1}.</td><td style="width:170px">${esc(c.jabatan)}</td><td>: ${esc(c.nama)}</td></tr>`).join("")}</table></div>`).join("")}
