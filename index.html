@@ -187,6 +187,7 @@ body.locked::before{content:"Memuat…";position:fixed;inset:0;display:grid;plac
 #profmenu button{display:block;width:100%;text-align:left;background:none;color:var(--tx);padding:9px 10px;min-height:40px;font-weight:500}#profmenu button:hover{background:#f1f3f7}
 @media(min-width:901px){main{padding-top:64px}}
 @media(max-width:900px){#profbtn{top:9px;right:12px}#profbtn .pn{display:none}#profbtn .pbtn{padding:4px;min-height:40px}#mtop{padding-right:60px}#mtop .cdot{margin-right:2px}}
+.sheet table.ab{width:100%;border-collapse:collapse;margin-top:8px}.sheet table.ab th,.sheet table.ab td{border:1px solid #000;padding:5px 7px;font-size:13px;vertical-align:middle}.sheet table.ab th{text-align:center;background:#f0f0f0}.sheet table.ab td.sg{height:36px}.sheet table.ab tr{break-inside:avoid}.sheet table.ab thead{display:table-header-group}.sheet .mh{margin:14px 0 4px;font-weight:700}
 @media print{#fbmodal,#fbnote,#profbtn{display:none!important}}
 </style>
 </head>
@@ -210,12 +211,12 @@ const CTYPES=["Pengurus","Panitia","Atlet","Kontingen","Dojo/Perguruan","Pelatih
 const ROM=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
 const DEF={fmt:"{no}/{kode}/KEJ/{romawi}/{tahun}",kode:"",pad:3,counter:{}};
 const TOP=[["dashboard","Dashboard"],["progress","Progres Persiapan"]];
-const GROUPS=[{k:"sek",t:"Kesekretariatan",s:"Sekretariat",items:[["letters","Buat Surat"],["contacts","Master Data"],["committee","Kepanitiaan"],["proposal","Proposal"],["history","Riwayat Surat"]]},{k:"ben",t:"Kebendaharaan",s:"Bendahara",items:[["finance","Keuangan"]]}];
+const GROUPS=[{k:"sek",t:"Kesekretariatan",s:"Sekretariat",items:[["letters","Buat Surat"],["contacts","Master Data"],["committee","Kepanitiaan"],["meetings","Agenda Rapat"],["proposal","Proposal"],["history","Riwayat Surat"]]},{k:"ben",t:"Kebendaharaan",s:"Bendahara",items:[["finance","Keuangan"]]}];
 const GO=new Set();
 const SUB=[["events","Kejuaraan"],["kop","Kop Surat"],["numbering","Nomor Surat"],["signs","Tanda Tangan & Stempel"],["drive","Google Drive"],["users","Pengguna"],["database","Database"]];
-let db={events:[],active:null,contacts:[],letters:[],cfg:{},com:[]};
+let db={events:[],active:null,contacts:[],letters:[],cfg:{},com:[],meetings:[]};
 try{const s=localStorage.getItem("eams");if(s)db=JSON.parse(s)}catch(e){}
-db.com=db.com||[];
+db.com=db.com||[];db.meetings=db.meetings||[];
 const save=()=>{try{localStorage.setItem("eams",JSON.stringify(db))}catch(e){alert("Penyimpanan browser penuh atau diblokir. Ekspor data Anda.")}cloudQueue()};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -245,8 +246,8 @@ function nav(){const h=location.hash.slice(1)||"dashboard",mob=matchMedia("(max-
 function toggleGrp(k){const m=matchMedia("(max-width:900px)").matches,w=document.querySelector(`#nav .gw[data-g="${k}"]`);if(!w)return;const o=!w.classList.contains("open");
  if(m){document.querySelectorAll("#nav .gw").forEach(x=>{x.classList.remove("open");x.querySelector(".gb").setAttribute("aria-expanded","false")});GO.clear();toggleMore(false)}
  w.classList.toggle("open",o);w.querySelector(".gb").setAttribute("aria-expanded",o);o?GO.add(k):GO.delete(k)}
-function route(){const h=nav();if(!db.active&&!["events","users","database"].includes(h)){location.hash="events";return}
- ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,users:usersPage,database:dbPage}[h]||dashboard)()}
+function route(){const h=nav();if(h!=="meetings")MT=null;if(!db.active&&!["events","users","database"].includes(h)){location.hash="events";return}
+ ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,users:usersPage,meetings:meetPage,database:dbPage}[h]||dashboard)()}
 addEventListener("hashchange",route);
 new MutationObserver(()=>{document.querySelectorAll("#app table").forEach(t=>{const f=t.querySelector("tr");if(!f)return;const hs=[...f.children].map(x=>x.textContent.trim());t.querySelectorAll("tr").forEach(r=>[...r.children].forEach((c,i)=>{if(c.tagName==="TD"&&!c.hasAttribute("data-l")&&hs[i])c.setAttribute("data-l",hs[i])}))})}).observe($("#app"),{childList:true,subtree:true});
 
@@ -429,7 +430,7 @@ function addEvent(){const name=$("#en").value.trim();if(!name){alert("Nama kejua
  if(f){shrink(f).then(mk).catch(x=>alert(x.message))}else mk("")}
 async function setEvLogo(id,f){const e=db.events.find(x=>x.id===id);if(!e)return;try{e.logo=f?await shrink(f):""}catch(x){alert(x.message);return}save();route()}
 function setActive(id){db.active=id;save();route()}
-function delEvent(id){if(!confirm("Hapus kejuaraan beserta seluruh datanya?"))return;db.events=db.events.filter(e=>e.id!==id);db.contacts=db.contacts.filter(c=>c.ev!==id);db.letters=db.letters.filter(l=>l.ev!==id);db.com=db.com.filter(c=>c.ev!==id);delete db.cfg[id];if(db.active===id)db.active=db.events[0]?.id||null;save();route()}
+function delEvent(id){if(!confirm("Hapus kejuaraan beserta seluruh datanya?"))return;db.events=db.events.filter(e=>e.id!==id);db.contacts=db.contacts.filter(c=>c.ev!==id);db.letters=db.letters.filter(l=>l.ev!==id);db.com=db.com.filter(c=>c.ev!==id);db.meetings=(db.meetings||[]).filter(x=>x.ev!==id);delete db.cfg[id];if(db.active===id)db.active=db.events[0]?.id||null;save();route()}
 
 let cf="";
 function contacts(){const list=db.contacts.filter(c=>c.ev===db.active&&(!cf||c.type===cf));
@@ -597,6 +598,82 @@ function loadKejurnas(){const e=ev();if(!e)return;const had=db.com.filter(c=>c.e
  const mp={"Pelindung":"Dewan Pembina","Penasihat":"Dewan Penasehat","Bendahara & Keuangan":"Pimpinan Panitia","Sekretariat":"Bid. Sekretariat","Pertandingan":"Bid. Pertandingan","Perwasitan":"Bid. Perwasitan","Acara":"Bid. Acara","Konsumsi":"Bid. Konsumsi","Keamanan":"Bid. Keamanan","Kesehatan":"Bid. Kesehatan/Medis","Perlengkapan":"Bid. Sarana Prasarana dan Logistik","Humas & Publikasi":"Bid. Humas, Dokumentasi dan Media","Dokumentasi":"Bid. Humas, Dokumentasi dan Media"};
  if(e.prog&&e.prog.tasks)e.prog.tasks.forEach(t=>{if(mp[t.bid])t.bid=mp[t.bid];if(t.bid&&!e.bidang.includes(t.bid))e.bidang.push(t.bid)});
  e.chair="Heri Risnandar, S.STP, M.AP";e.sec="Taufik Rahmat, S.Pd.I";save();committee();fbNote&&fbNote("Susunan panitia Kejurnas 2027 dimuat")}
+/* ===== Agenda Rapat: absensi & notulen (arsip sekretariat) ===== */
+IC.meetings=IC.events;SH.meetings="Rapat";
+var MT=null,MB=[];
+const MTYPES=["Rapat Pleno","Rapat Koordinasi","Rapat Bidang","Rapat Evaluasi","Rapat Pimpinan","Rapat Lainnya"],MSTAT=["Terjadwal","Selesai","Dibatalkan"],MSKIP=/^(Dewan Pembina|Dewan Penasehat|Technical Delegate|Pelindung|Penasihat)$/;
+const M=()=>db.meetings.find(x=>x.id===MT);
+const mTgl=d=>d?new Date(d+"T00:00").toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"..............................";
+const mJam=m=>m.start?m.start.replace(":",".")+(m.end?" – "+m.end.replace(":","."):" – selesai")+" WIB":"..............................";
+const mLines=t=>String(t||"").split(/\n/).map(v=>v.trim()).filter(Boolean);
+function meetPeople(m){const g=groupedCom(),seen=new Set(),out=[],sel=new Set(m.bids||[]);
+ Object.entries(g).forEach(([b,arr])=>{if(!sel.has(b))return;arr.forEach(c=>{const k=String(c.nama||"").trim().toLowerCase();if(!k||seen.has(k))return;seen.add(k);out.push({nama:c.nama,jabatan:c.jabatan||"",bidang:b})})});
+ mLines(m.extra).forEach(l=>{const x=l.match(/^(.+?)\s+[-–]\s+(.+)$/),n=x?x[1].trim():l,j=x?x[2].trim():"",k=n.toLowerCase();if(seen.has(k))return;seen.add(k);out.push({nama:n,jabatan:j,bidang:"Undangan"})});
+ return out}
+/* daftar rapat */
+function meetPage(){if(MT&&M())return meetEdit();MT=null;
+ const ls=db.meetings.filter(x=>x.ev===db.active).sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+ $("#app").innerHTML=`<h2>Agenda Rapat</h2><div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="mut">${ls.length} rapat tercatat</span><span style="margin-left:auto"></span><button class="r" onclick="meetNew()">+ Rapat baru</button></div><p class="mut" style="margin:10px 0 0">Catat jadwal rapat, cetak daftar hadir (absensi) dan notulen, lalu simpan cetakannya sebagai arsip sekretariat. Data rapat tersimpan di aplikasi dan ikut tersinkron ke database.</p></div>
+ ${ls.length?`<div class="card" style="overflow:auto"><table><tr><th>Tanggal</th><th>Rapat</th><th>Tempat</th><th>Hadir</th><th>Status</th><th></th></tr>${ls.map(m=>{const pp=meetPeople(m),h=pp.filter(p=>m.att&&m.att[p.nama]==="H").length;return `<tr><td>${esc(m.date?fdate(m.date):"")}</td><td><b>${esc(m.title||"(tanpa judul)")}</b><br><span class="mut">${esc(m.type||"")}</span></td><td>${esc(m.place||"")}</td><td>${h}/${pp.length}</td><td>${esc(m.status||"")}</td><td style="white-space:nowrap"><button class="g" onclick="meetOpen('${m.id}')">Buka</button> <button class="g" onclick="meetPrintAbs('${m.id}')">Absensi</button> <button class="g" onclick="meetPrintMin('${m.id}')">Notulen</button> <button class="g" onclick="meetDup('${m.id}')">Duplikat</button> <button class="g" onclick="meetDel('${m.id}')">Hapus</button></td></tr>`}).join("")}</table></div>`:'<div class="empty">Belum ada rapat. Klik “Rapat baru”.</div>'}`}
+function meetNew(){if(!db.active){alert("Pilih atau buat kejuaraan terlebih dahulu.");return}
+ const g=groupedCom();db.meetings.push({id:uid(),ev:db.active,title:"",type:"Rapat Koordinasi",date:today(),start:"",end:"",place:"",chair:ev().chair||"",notulis:"",status:"Terjadwal",agenda:"",bids:Object.keys(g).filter(b=>!MSKIP.test(b)),extra:"",att:{},mins:{open:"",items:[],dec:"",acts:[],close:"",next:""}});
+ MT=db.meetings[db.meetings.length-1].id;save();meetPage()}
+function meetOpen(id){MT=id;meetPage()}
+function meetBack(){MT=null;meetPage()}
+function meetDup(id){const m=db.meetings.find(x=>x.id===id);if(!m)return;const c=JSON.parse(JSON.stringify(m));c.id=uid();c.title=(m.title||"Rapat")+" (salinan)";c.status="Terjadwal";c.att={};c.mins={open:"",items:[],dec:"",acts:[],close:"",next:""};db.meetings.push(c);save();meetPage()}
+function meetDel(id){const m=db.meetings.find(x=>x.id===id);if(!m||!confirm("Hapus rapat “"+(m.title||"tanpa judul")+"” beserta notulen dan catatan kehadirannya?"))return;db.meetings=db.meetings.filter(x=>x.id!==id);if(MT===id)MT=null;save();meetPage()}
+/* halaman rapat */
+const mset=(f,v)=>{const m=M();if(m){m[f]=v;save()}},mmin=(f,v)=>{const m=M();if(m){m.mins[f]=v;save()}};
+function meetPplHtml(m){const g=groupedCom(),bl=Object.keys(g),sel=new Set(m.bids||[]);MB=bl;
+ return `<b>Peserta rapat</b><p class="mut" style="margin:4px 0 8px">Pilih bidang yang diundang. Nama diambil dari menu Kepanitiaan.</p>${bl.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="g" onclick="mBidAll(true)">Pilih semua</button><button class="g" onclick="mBidAll(false)">Kosongkan</button></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px">${bl.map((b,i)=>`<label style="display:flex;gap:8px;align-items:center;color:var(--tx);margin:2px 0"><input type="checkbox" ${sel.has(b)?"checked":""} onchange="mBid(${i},this.checked)"><span>${esc(b)} <span class="mut">(${g[b].length})</span></span></label>`).join("")}</div>`:'<p class="mut">Susunan panitia belum diisi di menu Kepanitiaan.</p>'}<label for="mex">Peserta tambahan / undangan (satu per baris, boleh “Nama - Jabatan”)</label><textarea id="mex" style="min-height:80px" onchange="mset('extra',this.value);mRefresh()">${esc(m.extra||"")}</textarea><p class="mut" style="margin:8px 0 0"><b>${meetPeople(m).length}</b> peserta terdaftar.</p>`}
+function mSumText(m){const pp=meetPeople(m),a=m.att||{},c={H:0,I:0,A:0};pp.forEach(p=>{if(c[a[p.nama]]!==undefined)c[a[p.nama]]++});return `Hadir ${c.H} · Izin ${c.I} · Tidak hadir ${c.A} dari ${pp.length}`}
+function meetAttHtml(m){const pp=meetPeople(m),a=m.att||{};
+ return `<b>Kehadiran</b><p class="mut" style="margin:4px 0 8px">Opsional: catat kehadiran di sini agar jumlah hadir tercantum di notulen dan di daftar rapat. Absensi cetak tetap ditandatangani langsung oleh peserta.</p>${pp.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center"><button class="g" onclick="mAttAll()">Tandai semua hadir</button><span class="mut" id="mattsum">${mSumText(m)}</span></div><div style="overflow:auto"><table><tr><th>Nama</th><th>Jabatan</th><th style="width:150px">Kehadiran</th></tr>${pp.map((p,i)=>`<tr><td>${esc(p.nama)}</td><td>${esc(p.jabatan)}${p.bidang&&p.bidang!==p.jabatan?` <span class="mut">· ${esc(p.bidang)}</span>`:""}</td><td><select onchange="mAtt(${i},this.value)">${[["","—"],["H","Hadir"],["I","Izin"],["A","Tidak hadir"]].map(([v,t])=>`<option value="${v}" ${(a[p.nama]||"")===v?"selected":""}>${t}</option>`).join("")}</select></td></tr>`).join("")}</table></div>`:'<p class="mut">Belum ada peserta.</p>'}`}
+function meetItemsHtml(n){return (n.items.length?n.items.map((x,i)=>`<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0"><div style="display:flex;gap:8px"><input placeholder="Pokok bahasan ${i+1}" value="${esc(x.t||"")}" onchange="mItem(${i},'t',this.value)"><button class="g" aria-label="Hapus pokok bahasan ${i+1}" onclick="mItemDel(${i})">✕</button></div><textarea style="min-height:90px;margin-top:8px" placeholder="Uraian pembahasan" onchange="mItem(${i},'b',this.value)">${esc(x.b||"")}</textarea></div>`).join(""):'<p class="mut" style="margin:6px 0">Belum ada pokok bahasan.</p>')+`<button class="g" onclick="mItemAdd()">+ Tambah pokok bahasan</button>`}
+function meetActsHtml(n){return (n.acts.length?n.acts.map((x,i)=>`<div class="row" style="margin:6px 0"><div style="flex:3"><input placeholder="Kegiatan / tindak lanjut" value="${esc(x.k||"")}" onchange="mAct(${i},'k',this.value)" aria-label="Kegiatan ${i+1}"></div><div><input placeholder="Penanggung jawab" value="${esc(x.pj||"")}" onchange="mAct(${i},'pj',this.value)" aria-label="Penanggung jawab ${i+1}"></div><div><input type="date" value="${esc(x.due||"")}" onchange="mAct(${i},'due',this.value)" aria-label="Tenggat ${i+1}"></div><div style="flex:0"><button class="g" aria-label="Hapus tindak lanjut ${i+1}" onclick="mActDel(${i})">✕</button></div></div>`).join(""):'<p class="mut" style="margin:6px 0">Belum ada tindak lanjut.</p>')+`<button class="g" onclick="mActAdd()">+ Tambah tindak lanjut</button>`}
+function meetEdit(){const m=M();m.mins=m.mins||{};const n=m.mins;n.items=n.items||[];n.acts=n.acts||[];m.att=m.att||{};
+ const F=(l,id,f,t)=>`<div><label for="${id}">${l}</label><input id="${id}" type="${t||"text"}" value="${esc(m[f]||"")}" onchange="mset('${f}',this.value)"></div>`,S=(l,id,f,a)=>`<div><label for="${id}">${l}</label><select id="${id}" onchange="mset('${f}',this.value)">${a.map(v=>`<option ${v===m[f]?"selected":""}>${v}</option>`).join("")}</select></div>`,T=(l,id,v,fn,r,ph)=>`<label for="${id}">${l}</label><textarea id="${id}" style="min-height:${r}px" placeholder="${ph||""}" onchange="${fn}(this.value)">${esc(v||"")}</textarea>`;
+ $("#app").innerHTML=`<h2>Agenda Rapat</h2>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><button class="g" onclick="meetBack()">← Daftar rapat</button><span style="margin-left:auto"></span><button class="g" onclick="meetPrintAbs()">Cetak absensi</button><button class="r" onclick="meetPrintMin()">Cetak notulen</button></div>
+ <div class="card"><b>Informasi rapat</b><div class="row">${F("Judul rapat","mt","title")}${S("Jenis rapat","mty","type",MTYPES)}</div><div class="row">${F("Tanggal","mdt","date","date")}${F("Jam mulai","mst","start","time")}${F("Jam selesai","men","end","time")}</div><div class="row">${F("Tempat","mpl","place")}${S("Status","mss","status",MSTAT)}</div><div class="row">${F("Pimpinan rapat","mch","chair")}${F("Notulis","mnt","notulis")}</div>
+ <label for="mag">Agenda pembahasan (satu per baris)</label><textarea id="mag" style="min-height:90px" onchange="mset('agenda',this.value)">${esc(m.agenda||"")}</textarea></div>
+ <div class="card" id="mpeople">${meetPplHtml(m)}</div><div class="card" id="matt">${meetAttHtml(m)}</div>
+ <div class="card"><b>Notulen</b>${T("Pembukaan","mop",n.open,"mmin.bind(null,'open')",70,"Mis. rapat dibuka oleh pimpinan rapat pukul …")}
+ <label>Pembahasan</label><div id="mitems">${meetItemsHtml(n)}</div>
+ ${T("Keputusan rapat (satu per baris)","mdc",n.dec,"mmin.bind(null,'dec')",90)}
+ <label>Tindak lanjut</label><div id="macts">${meetActsHtml(n)}</div>
+ ${T("Penutup","mcl",n.close,"mmin.bind(null,'close')",60)}${T("Rapat berikutnya (opsional)","mnx",n.next,"mmin.bind(null,'next')",50,"Mis. Senin, 10 Januari 2027, pukul 19.00 di …")}
+ <p class="mut" style="margin:12px 0 0">Perubahan tersimpan otomatis. Setelah selesai, klik Cetak notulen atau Cetak absensi, lalu pilih Simpan PDF atau cetak sebagai arsip.</p></div>`}
+function mRefresh(){const m=M();if(!m)return;const a=$("#mpeople"),b=$("#matt");if(a)a.innerHTML=meetPplHtml(m);if(b)b.innerHTML=meetAttHtml(m)}
+function mBid(i,on){const m=M(),b=MB[i];if(!m||b===undefined)return;m.bids=(m.bids||[]).filter(x=>x!==b);if(on)m.bids.push(b);save();mRefresh()}
+function mBidAll(on){const m=M();if(!m)return;m.bids=on?MB.slice():[];save();mRefresh()}
+function mAtt(i,v){const m=M(),p=m&&meetPeople(m)[i];if(!p)return;m.att=m.att||{};if(v)m.att[p.nama]=v;else delete m.att[p.nama];save();const s=$("#mattsum");if(s)s.textContent=mSumText(m)}
+function mAttAll(){const m=M();if(!m)return;m.att=m.att||{};meetPeople(m).forEach(p=>m.att[p.nama]="H");save();mRefresh()}
+function mItem(i,f,v){const m=M();if(m&&m.mins.items[i]){m.mins.items[i][f]=v;save()}}
+function mItemAdd(){const m=M();if(!m)return;m.mins.items.push({t:"",b:""});save();$("#mitems").innerHTML=meetItemsHtml(m.mins)}
+function mItemDel(i){const m=M();if(!m)return;m.mins.items.splice(i,1);save();$("#mitems").innerHTML=meetItemsHtml(m.mins)}
+function mAct(i,f,v){const m=M();if(m&&m.mins.acts[i]){m.mins.acts[i][f]=v;save()}}
+function mActAdd(){const m=M();if(!m)return;m.mins.acts.push({k:"",pj:"",due:""});save();$("#macts").innerHTML=meetActsHtml(m.mins)}
+function mActDel(i){const m=M();if(!m)return;m.mins.acts.splice(i,1);save();$("#macts").innerHTML=meetActsHtml(m.mins)}
+/* cetak */
+function meetHead(m,t){return kopHtml(ev(),"Agenda Rapat")+`<h3 style="text-align:center;margin:10px 0">${t}<br>${esc((m.title||"RAPAT").toUpperCase())}</h3>`}
+function meetInfo(m){const ag=mLines(m.agenda),r=(a,b)=>`<tr><td style="width:130px">${a}</td><td>: ${b}</td></tr>`;
+ return `<table class="pk" style="margin:6px 0 10px">${r("Hari / Tanggal",esc(mTgl(m.date)))}${r("Waktu",esc(mJam(m)))}${r("Tempat",esc(m.place||".............................."))}${ag.length?r("Agenda",ag.map((a,i)=>(ag.length>1?(i+1)+". ":"")+esc(a)).join("<br>")):""}</table>`}
+function meetPrintAbs(id){const m=id?db.meetings.find(x=>x.id===id):M();if(!m)return;const pp=meetPeople(m);
+ if(!pp.length&&!confirm("Belum ada peserta terpilih. Cetak formulir absensi kosong?"))return;
+ const rows=pp.concat(Array.from({length:pp.length?3:10},()=>({nama:"",jabatan:"",bidang:""})));
+ $("#printArea").innerHTML=`<div class="sheet">${meetHead(m,"DAFTAR HADIR")}${meetInfo(m)}<table class="ab"><thead><tr><th style="width:34px">No</th><th>Nama</th><th style="width:19%">Jabatan</th><th style="width:19%">Bidang</th><th style="width:24%">Tanda Tangan</th></tr></thead><tbody>${rows.map((p,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(p.nama)}</td><td>${esc(p.jabatan)}</td><td>${esc(p.bidang)}</td><td class="sg"></td></tr>`).join("")}</tbody></table></div>`;$("#modal").style.display="block"}
+function meetPrintMin(id){const m=id?db.meetings.find(x=>x.id===id):M();if(!m)return;const e=ev(),n=m.mins||{},pp=meetPeople(m),a=m.att||{},hd=pp.filter(p=>a[p.nama]==="H"),iz=pp.filter(p=>a[p.nama]==="I"),ab=pp.filter(p=>a[p.nama]==="A"),rec=pp.some(p=>a[p.nama]);
+ const nl=t=>esc(String(t||"")).replace(/\n/g,"<br>"),blank=k=>Array.from({length:k},()=>'<div style="border-bottom:1px dotted #000;height:26px"></div>').join(""),
+  items=(n.items||[]).filter(x=>x.t||x.b),dec=mLines(n.dec),acts=(n.acts||[]).filter(x=>x.k),secs=[];
+ if(n.open)secs.push(["Pembukaan",`<p style="margin:0;text-align:justify">${nl(n.open)}</p>`]);
+ secs.push(["Pembahasan",items.length?items.map((x,i)=>`<p style="margin:0 0 6px;text-align:justify">${i+1}. ${x.t?`<b>${esc(x.t)}</b>`:""}${x.t&&x.b?"<br>":""}${x.b?nl(x.b):""}</p>`).join(""):blank(10)]);
+ secs.push(["Keputusan Rapat",dec.length?`<ol style="margin:0;padding-left:20px">${dec.map(d=>`<li style="text-align:justify">${esc(d)}</li>`).join("")}</ol>`:blank(4)]);
+ if(acts.length)secs.push(["Tindak Lanjut",`<table class="ab"><thead><tr><th style="width:34px">No</th><th>Kegiatan</th><th style="width:25%">Penanggung Jawab</th><th style="width:20%">Tenggat</th></tr></thead><tbody>${acts.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(x.k)}</td><td>${esc(x.pj||"")}</td><td>${esc(x.due?fdate(x.due):"")}</td></tr>`).join("")}</tbody></table>`]);
+ if(n.close||n.next)secs.push(["Penutup",(n.close?`<p style="margin:0 0 6px;text-align:justify">${nl(n.close)}</p>`:"")+(n.next?`<p style="margin:0"><i>Rapat berikutnya:</i> ${nl(n.next)}</p>`:"")]);
+ const hdr=`<table class="pk" style="margin:0 0 6px"><tr><td style="width:130px">Pimpinan Rapat</td><td>: ${esc(m.chair||"..............................")}</td></tr><tr><td>Notulis</td><td>: ${esc(m.notulis||"..............................")}</td></tr><tr><td>Peserta Hadir</td><td>: ${rec?hd.length+" orang"+(iz.length?", izin "+iz.length:"")+(ab.length?", tidak hadir "+ab.length:"")+" (daftar hadir terlampir)":"........ orang (daftar hadir terlampir)"}</td></tr></table>`;
+ $("#printArea").innerHTML=`<div class="sheet">${meetHead(m,"NOTULEN RAPAT")}${meetInfo(m)}${hdr}${secs.map(([t,h],i)=>`<p class="mh">${"ABCDEFGH"[i]}. ${t}</p>${h}`).join("")}
+ <div style="break-inside:avoid;margin-top:26px"><div class="ttd2"><div class="tcol"><div><br>Pimpinan Rapat</div><div style="height:80px"></div><u><b>${esc(m.chair||"..........")}</b></u></div><div class="tcol"><div>${e.place?esc(e.place)+", ":""}${esc(fdate(m.date||today()))}<br>Notulis</div><div style="height:80px"></div><u><b>${esc(m.notulis||"..........")}</b></u></div></div></div></div>`;$("#modal").style.display="block"}
 let BMO=false;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(CM)closeCM();else if(BMO)closeBM()}});
 const bidHas=(v,skip)=>bidList().some((b,i)=>i!==skip&&b.toLowerCase()===v.toLowerCase());
@@ -816,7 +893,7 @@ async function cloudPull(){CF.st="syncing";cloudUI();const m=CF.fs.doc(FBPATH),p
  await CF.fs.runTransaction(async tx=>{const s=await tx.get(m);if(!s.exists)throw{code:"app/empty"};const d=s.data();rev=d.rev||0;
   const ps=await Promise.all(Array.from({length:d.parts||0},(_,i)=>tx.get(pr.doc(fbPid(i)))));txt=ps.map(x=>x.exists?x.data().data:"").join("")});
  fbApply(JSON.parse(txt));CF.rev=rev;CF.dirty=false;CF.hold=false;CF.at=new Date();CF.msg="";CF.st="ok";fbPersist();cloudUI()}
-function fbApply(rem){const act=db.active;db=Object.assign({events:[],contacts:[],letters:[],cfg:{},com:[]},rem);db.active=db.events.some(e=>e.id===act)?act:(db.events[0]?db.events[0].id:null);
+function fbApply(rem){const act=db.active;db=Object.assign({events:[],contacts:[],letters:[],cfg:{},com:[],meetings:[]},rem);db.active=db.events.some(e=>e.id===act)?act:(db.events[0]?db.events[0].id:null);
  try{localStorage.setItem("eams",JSON.stringify(db))}catch(e){}
  const a=document.activeElement,busy=(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!a.closest("#fbmodal"))||$("#cmodal").style.display==="block"||$("#modal").style.display==="block";
  if(busy){CF.pending=true;fbNote("Data diperbarui dari database.",true)}else route()}
