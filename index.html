@@ -1058,9 +1058,9 @@ function propLog(r,kind){const p=propOf();p.files.unshift({name:r.name,link:r.we
 async function propDrive(){if(!propNeedDrive())return;const p=propOf(),pdf=p.fmt==="pdf",st=$("#pst");st.textContent="Mengunggah ke Google Drive…";
  try{const h=propWordHtml(),r=pdf?await driveSend("proposal",{name:propFile(),html:h,share:true}):await upDriveBlob("proposal",propFile(".doc"),new Blob(["\ufeff"+h],{type:"application/msword"}));
   drvLog("proposal",r);propLog(r,pdf?"PDF":"Word (.doc)")}catch(x){st.textContent="";alert(driveErr(x))}}
-async function propUpFile(inp){const f=inp.files[0];if(!f)return;if(f.size>15*1024*1024){alert("Ukuran file maksimal 15 MB.");inp.value="";return}
- if(!propNeedDrive()){inp.value="";return}$("#pst").textContent="Mengunggah "+f.name+"…";
- try{propLog(await upDriveBlob("proposal",f.name,f),"File unggahan")}catch(x){$("#pst").textContent="";inp.value="";alert(driveErr(x))}}
+async function propUpFile(inp){const f=inp.files[0];if(!f)return;
+ if(!propNeedDrive()){inp.value="";return}$("#pst").textContent="Mengunggah "+f.name+" ("+(f.size/1048576).toFixed(1).replace(".",",")+" MB)… file besar butuh waktu, jangan tutup halaman.";
+ try{propLog(await upDriveBlob("proposal",f.name,f),"File unggahan")}catch(x){$("#pst").textContent="";inp.value="";alert(driveErr(x)+(f.size>30*1048576?"\n\nFile ini cukup besar. Jika terus gagal, unggah langsung lewat Google Drive ke folder Proposal, lalu tempel linknya di sini.":""))}}
 function propSet(k,v){propOf()[k]=v;save()}
 function propSec(i,k,v){propOf().sec[i][k]=v;save()}
 function propMove(i,d){const a=propOf().sec,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();propPage()}
@@ -1078,7 +1078,7 @@ function propPage(){const p=propOf(),SRC={waktu:"data Kejuaraan (Pengaturan)",pa
  ${p.sec.map((s,i)=>{const w=warn(s);return `<div class="card"><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${s.on?"checked":""} onchange="propSec(${i},'on',this.checked)" aria-label="Sertakan bagian ini" title="Sertakan di proposal"><input style="font-weight:600" value="${esc(s.t)}" oninput="propSec(${i},'t',this.value)" aria-label="Judul bagian"><button class="g" style="${sb}" onclick="propMove(${i},-1)" aria-label="Naikkan">↑</button><button class="g" style="${sb}" onclick="propMove(${i},1)" aria-label="Turunkan">↓</button><button class="g" style="${sb}" onclick="propDel(${i})" aria-label="Hapus bagian">✕</button></div>
  ${s.auto?`<p class="mut" style="margin:10px 0 0">Terisi otomatis dari ${SRC[s.auto]}.</p>${w?`<p style="margin:6px 0 0;color:var(--reddk)">${w}</p>`:""}${s.auto==="anggaran"?`<div style="margin-top:8px">${ck("Sertakan rincian per item",s.detail,`propSec(${i},'detail',this.checked)`)}</div>`:""}`:`<textarea style="margin-top:10px;min-height:130px" oninput="propSec(${i},'b',this.value)">${esc(s.b)}</textarea>`}</div>`}).join("")}
  <p><button class="g" onclick="propAdd()">+ Tambah bagian</button></p>
- <div class="card"><b>Sudah punya file proposal?</b><p class="mut" style="margin:4px 0 8px">Unggah file PDF/Word dari panitia langsung ke Google Drive (maks. 15 MB).</p><input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" onchange="propUpFile(this)"></div>
+ <div class="card"><b>Sudah punya file proposal?</b><p class="mut" style="margin:4px 0 8px">Unggah file PDF/Word dari panitia langsung ke Google Drive (tanpa batas ukuran dari aplikasi).</p><input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" onchange="propUpFile(this)"></div>
  <div class="card"><b>Riwayat unggahan Drive</b>${p.files.length?`<table><tr><th>Berkas</th><th>Jenis</th><th>Tanggal</th></tr>${p.files.map(f=>`<tr><td>${/^https:\/\//.test(f.link)?`<a href="${esc(f.link)}" target="_blank" rel="noopener">${esc(f.name)}</a>`:esc(f.name)}</td><td>${esc(f.kind)}</td><td>${fdate(f.at)}</td></tr>`).join("")}</table>`:'<div class="empty">Belum ada berkas yang diunggah.</div>'}</div>`}
 
 /* ===== FIREBASE: login + sinkronisasi database (Firestore) ===== */
