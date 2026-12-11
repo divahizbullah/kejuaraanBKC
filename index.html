@@ -1152,6 +1152,19 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/eams_bookings/$(id));
       allow read, update, delete: if isUser();
     }
+    // Konfirmasi pemesanan: tamu mencari lewat kode (get saja, tanpa daftar)
+    match /eams_codes/{kode} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isUser() || (request.resource.data.keys().hasOnly(['ev','bid','kontingen','lodging','total','status','at'])
+        && request.resource.data.keys().hasAll(['ev','bid','kontingen','lodging','total','status','at'])
+        && request.resource.data.status == 'baru'
+        && request.resource.data.at == request.time
+        && request.resource.data.bid is string && request.resource.data.bid.size() > 6
+        && kode == request.resource.data.bid[0:6].upper()
+        && exists(/databases/$(database)/documents/eams_bookings/$(request.resource.data.bid)));
+      allow update, delete: if isUser();
+    }
     match /eams_meta/bootstrap {
       allow read: if signedIn();
       allow create: if signedIn() && booting();
@@ -1320,7 +1333,7 @@ async function usrCreate(){const c=CF.nu,un=$("#nuu").value.trim().toLowerCase()
   $("#fbmodal").innerHTML=`<div class="dlg"><h3>Akun dibuat</h3><p style="margin:6px 0">Berikan data ini kepada <b>${esc(c.nama)}</b>:</p><div class="rules" style="white-space:pre-wrap">Username     : ${esc(un)}\nKata sandi   : ${esc(pw)}</div><p class="mut" style="margin:10px 0 14px">Kata sandi ini tidak ditampilkan lagi setelah dialog ditutup.</p><div class="cmfoot"><button class="r" onclick="fbClose()">Selesai</button></div></div>`;fbUsersLoad()}
  catch(e){er.textContent=fbErr(e);bt.disabled=false;bt.textContent="Buat akun";if(cu){try{await cu.delete()}catch(x){}}try{if(sec)await sec.auth().signOut()}catch(x){}}}
 /* ===== LAYANAN KONTINGEN: halaman tamu, penginapan, pemesanan, proposal publik ===== */
-const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GPROOF="eams_proofs",GCHUNK=700000;
+const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GPROOF="eams_proofs",GCODE="eams_codes",GCHUNK=700000;
 var G={info:null,lod:[],err:"",preview:false,sel:"",busy:false,m:null},LG={list:[],id:null,photos:[]},BK=[];
 const gErr=e=>e&&e.code==="permission-denied"?"Akses ditolak database. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.":fbErr(e);
 const gPrice=x=>x.harga>0?rp(x.harga)+" / "+x.satuan:"Hubungi panitia";
@@ -1343,7 +1356,7 @@ function guestBack(){guestHide();route()}
 async function guestLoad(){const el=$("#guest");el.innerHTML='<div class="gload">Memuat informasi acara…</div>';G.err="";G.info=null;G.lod=[];
  try{const s=await CF.fs.doc(GPUB).get();if(s.exists){G.info=s.data();G.lod=await gLodList(G.info.ev)}}catch(e){G.err=e.code==="permission-denied"?"Halaman acara belum dibuka oleh panitia.":fbErr(e)}
  if(document.body.classList.contains("guest"))guestDraw()}
-function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc],["ginap","Penginapan",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)]].filter(x=>x[2]):[];
+function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc],["ginap","Penginapan",1],["gkonf","Konfirmasi",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)]].filter(x=>x[2]):[];
  return `<header class="gbar"><div class="gbi"><div class="mark" aria-hidden="true"><img src="${APPLOGO}" alt=""></div><b class="gname">${esc(i?i.name:"Karate Event")}</b>${G.preview?`<button class="r" onclick="guestBack()">Kembali ke panel</button>`:`<button class="g" onclick="guestLogin()">Masuk panitia</button>`}${l.length?`<nav class="gnav" aria-label="Menu halaman">${l.map(x=>`<a href="#${x[0]}" onclick="gGo('${x[0]}');return false">${x[1]}</a>`).join("")}</nav>`:""}</div></header>`}
 function guestLogin(){CF.gate=false;fbGate()}
 const gGo=id=>$("#"+id).scrollIntoView({behavior:"smooth"});
@@ -1368,6 +1381,7 @@ function guestDraw(){const el=$("#guest"),i=G.info;
     ${x.ket?`<p class="gtx gket">${esc(x.ket)}</p>`:""}
     <button class="r" onclick="gOpen(${n})">${s?"Lihat foto &amp; pesan":"Lihat foto (sudah penuh)"}</button></div></article>`}).join("")}</div>`:'<section class="card"><p style="margin:0">Daftar penginapan belum tersedia.</p></section>'}
   <div id="gmine"></div>
+  ${gKfHtml()}
   ${p?`<div class="gsh"><h2>Proposal kegiatan</h2></div><section class="card gprop" id="gprop"><div class="gic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v5M9.5 14.5 12 17l2.5-2.5"/></svg></div><div class="gt"><h3>${esc(p.name)}</h3><p class="mut" style="margin:0">Diperbarui ${fdate(p.at)}</p></div>${p.link?`<a class="gbtn" href="${esc(gDirect(p.link))}" target="_blank" rel="noopener">Unduh proposal</a>`:'<button class="r" id="gdl" onclick="gDownload()">Unduh proposal</button>'}</section>`:""}
   ${i.kontak||wa?`<div class="gsh"><h2>Hubungi panitia</h2></div><section class="card" id="gkontak">${i.kontak?`<div class="gtx">${esc(i.kontak)}</div>`:""}${wa?`<p style="margin:${i.kontak?"14px":"0"} 0 0"><a class="gwa" href="${wa}" target="_blank" rel="noopener">Chat WhatsApp ${esc(i.wa)}</a></p>`:""}</section>`:""}
  </div>
@@ -1484,6 +1498,7 @@ async function gSubmit(e){e.preventDefault();const M=G.m;if(G.busy||!M)return;co
  try{const ref=CF.fs.collection(GBOOK).doc();
   try{await ref.set(full)}catch(e1){if(e1.code==="permission-denied")await ref.set(dt);else throw e1}
   const bk={id:ref.id,ev:G.info.ev,kode:ref.id.slice(0,6).toUpperCase(),at:new Date().toISOString(),kontingen:dt.kontingen,pj:dt.pj,hp:v("bkh"),ketua:dt.ketua,lodging:x.nama,jenis:o.j,unit:u,jumlah:o.units,orang:o.orang,malam:o.malam,harga:Number(x.harga)||0,satuan:x.satuan||"",total:o.total,pesan:M.pesan,proof:false};
+  try{await CF.fs.collection(GCODE).doc(bk.kode).set({ev:bk.ev,bid:bk.id,kontingen:bk.kontingen,lodging:bk.lodging,total:Number(bk.total)||0,status:"baru",at:firebase.firestore.FieldValue.serverTimestamp()})}catch(e3){}
   gMineSave(bk);M.bk=bk;M.step=4;G.busy=false;gMDraw();gMineDraw()}
  catch(x2){er.textContent=x2.code==="permission-denied"?"Pemesanan ditolak. Hubungi panitia.":fbErr(x2);b.disabled=false;b.textContent="Kirim pemesanan";G.busy=false}}
 document.addEventListener("keydown",e=>{const M=G.m;if(!M||!document.body.classList.contains("guest"))return;if(e.key==="Escape")gClose();else if(M.step===1&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))gPh(e.key==="ArrowLeft"?-1:1)});
@@ -1581,6 +1596,56 @@ async function lodDel(i){const l=LG.list[i];if(!confirm("Hapus "+l.nama+"? Pesan
 
 /* ---------- Panitia: Pesanan ---------- */
 const BST={baru:"Menunggu",ok:"Dikonfirmasi",batal:"Ditolak"};
+/* ===== Konfirmasi pemesanan: kode pesanan, bukti transfer, kwitansi ===== */
+function terbilang(n){n=Math.floor(Math.abs(Number(n)||0));const s=["","satu","dua","tiga","empat","lima","enam","tujuh","delapan","sembilan","sepuluh","sebelas"],
+ f=n=>n<12?s[n]:n<20?f(n-10)+" belas":n<100?f(Math.floor(n/10))+" puluh"+(n%10?" "+f(n%10):""):n<200?"seratus"+(n%100?" "+f(n%100):""):n<1e3?f(Math.floor(n/100))+" ratus"+(n%100?" "+f(n%100):""):n<2e3?"seribu"+(n%1e3?" "+f(n%1e3):""):n<1e6?f(Math.floor(n/1e3))+" ribu"+(n%1e3?" "+f(n%1e3):""):n<1e9?f(Math.floor(n/1e6))+" juta"+(n%1e6?" "+f(n%1e6):""):f(Math.floor(n/1e9))+" miliar"+(n%1e9?" "+f(n%1e9):"");return n?f(n):"nol"}
+function gKfHtml(){return `<div class="gsh" id="gkonf"><h2>Konfirmasi Pemesanan</h2></div><section class="card"><p class="mut" style="margin:0 0 10px">Sudah transfer? Masukkan kode pemesanan Anda untuk mengirim bukti transfer. Setelah panitia menerima pembayaran, kwitansi bisa diunduh di sini.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="kfk" placeholder="Kode pemesanan, mis. A1B2C3" maxlength="12" autocapitalize="characters" autocomplete="off" aria-label="Kode pemesanan" style="flex:1;min-width:190px" onkeydown="if(event.key==='Enter')gKfCheck()"><button class="r" onclick="gKfCheck()">Cek pesanan</button></div><div id="kfres" role="status" style="margin-top:12px"></div></section>`}
+function gKfDraw(){const r=$("#kfres");if(!r)return;const K=G.kf||{},d=K.d;
+ if(!d){r.innerHTML=K.msg?`<p class="gerr" role="alert">${esc(K.msg)}</p>`:"";return}
+ const lunas=d.status==="lunas",paid=d.paid||{};
+ r.innerHTML=`<p class="gnote"><b>Kode:</b> ${esc(d.kode)}<br><b>Kontingen:</b> ${esc(d.kontingen)}<br><b>Penginapan:</b> ${esc(d.lodging)}<br><b>Total tagihan:</b> ${d.total>0?rp(d.total):"Diinformasikan panitia"}</p>`+
+ (lunas?`<p class="gok" style="margin:8px 0">✓ Pembayaran sudah diterima dan dikonfirmasi panitia (${rp(paid.jml||0)}${paid.tgl?", "+fdate(paid.tgl):""}).</p><button class="r" onclick="gKwDl()">Unduh kwitansi</button>`:
+ K.sent?`<p class="gok" style="margin:8px 0">✓ Bukti transfer sudah terkirim. Kwitansi tersedia di sini setelah panitia memeriksa dan mengonfirmasi pembayaran.</p><button class="g" onclick="gKfCheck()">Cek status lagi</button>`:
+ `<label for="kff">Foto / screenshot bukti transfer</label><input id="kff" type="file" accept="image/*"><p id="kfx" role="alert" class="gerr"></p><button class="r" id="kfb" onclick="gKfSend()">Kirim bukti transfer</button>`)+(K.msg?`<p class="gerr" role="alert">${esc(K.msg)}</p>`:"")}
+async function gKfCheck(){const k=(($("#kfk")||{}).value||(G.kf&&G.kf.d&&G.kf.d.kode)||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,""),r=$("#kfres");
+ if(!k){G.kf={msg:"Ketik kode pemesanan Anda dulu."};gKfDraw();return}
+ r.textContent="Memeriksa…";
+ try{const s=await CF.fs.collection(GCODE).doc(k).get();
+  if(!s.exists||(G.info&&s.data().ev!==G.info.ev))G.kf={msg:"Kode tidak ditemukan. Periksa kembali atau hubungi panitia."};
+  else{const d=Object.assign({kode:k},s.data()),mine=gMine().find(x=>x.kode===k);G.kf={d,sent:!!(mine&&mine.proof)||(G.kf&&G.kf.d&&G.kf.d.kode===k&&G.kf.sent)}}}
+ catch(x){G.kf={msg:gErr(x)}}gKfDraw()}
+async function gKfSend(){const K=G.kf;if(!K||!K.d||G.busy)return;const f=($("#kff")||{files:[]}).files[0],er=$("#kfx"),b=$("#kfb");
+ if(!f){er.textContent="Pilih foto atau screenshot bukti transfer dulu.";return}
+ G.busy=true;b.disabled=true;b.textContent="Mengirim…";er.textContent="";
+ try{const img=await gImg(f,1400,700000),d=K.d;
+  await CF.fs.collection(GPROOF).doc(d.bid).set({ev:d.ev,kode:d.kode,kontingen:d.kontingen,img,at:firebase.firestore.FieldValue.serverTimestamp()});
+  K.sent=true;const m=gMine().find(x=>x.kode===d.kode);if(m){m.proof=true;gMineSave(m)}G.busy=false;gKfDraw()}
+ catch(x){G.busy=false;if(x.code==="permission-denied"){K.sent=true;K.msg="Bukti untuk pesanan ini sudah pernah dikirim. Panitia sedang memeriksanya.";gKfDraw()}else{er.textContent=x.code?fbErr(x):x.message;b.disabled=false;b.textContent="Kirim bukti transfer"}}}
+function kwRows(d){const p=d.paid||{};return[["Telah terima dari",d.kontingen+(d.pj?" (PJ "+d.pj+")":"")],["Uang sejumlah",terbilang(p.jml)+" rupiah"],["Untuk pembayaran","Pemesanan penginapan "+d.lodging+" · kode "+d.kode],["Tanggal terima",p.tgl?fdate(p.tgl):"-"]]}
+async function gKwDl(){const d=G.kf&&G.kf.d;if(!d||!d.paid)return;const i=G.info||{},p=d.paid,W=720,S=2,F="Arial,sans-serif",c=document.createElement("canvas");c.width=W*S;c.height=700*S;const x=c.getContext("2d");x.setTransform(S,0,0,S,0,0);
+ const wrap=(t,w)=>{const o=[];let l="";String(t).split(/\s+/).forEach(a=>{const z=l?l+" "+a:a;if(x.measureText(z).width>w&&l){o.push(l);l=a}else l=z});o.push(l);return o};
+ x.fillStyle="#fff";x.fillRect(0,0,W,700);x.fillStyle="#2f6c09";x.fillRect(0,0,W,86);x.fillStyle="#a16f00";x.fillRect(0,86,W,6);
+ x.fillStyle="#fff";x.font="bold 22px "+F;x.fillText(String(i.name||"").slice(0,48),36,40);x.font="14px "+F;x.fillText(String(i.org||"").slice(0,70),36,64);
+ let y=140;x.fillStyle="#2f6c09";x.font="bold 30px "+F;x.fillText("KWITANSI",36,y);x.fillStyle="#555";x.font="14px "+F;x.textAlign="right";x.fillText("No. "+p.noKw,W-36,y);x.textAlign="left";y+=34;
+ kwRows(d).forEach(([a,b])=>{x.font="14px "+F;x.fillStyle="#657085";x.fillText(a,36,y);x.fillStyle="#111";x.font="600 15px "+F;const L=wrap(b,W-72-170);L.forEach((l,n)=>x.fillText(l,206,y+n*21));y+=Math.max(1,L.length)*21+14;x.fillStyle="#e2e6ed";x.fillRect(36,y-12,W-72,1)});
+ y+=16;x.fillStyle="#f2f4f7";x.fillRect(36,y,300,56);x.fillStyle="#111";x.font="bold 26px "+F;x.fillText(rp(p.jml),52,y+38);
+ y+=100;x.font="14px "+F;x.fillStyle="#111";x.textAlign="center";x.fillText("Panitia Pelaksana",W-150,y);x.fillText("(                                  )",W-150,y+90);x.textAlign="left";
+ x.fillStyle="#657085";x.font="12px "+F;x.fillText("Kwitansi ini sah setelah dikonfirmasi panitia. Simpan sebagai bukti pembayaran.",36,672);
+ c.toBlob(bl=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="Kwitansi-"+d.kode+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)},"image/png")}
+/* Panitia: terima lunas + cetak kwitansi */
+async function bkPay(i){const b=BK[i];let p=b.paid;
+ if(!p){if(!BKP[b.id]&&!confirm("Pesanan ini belum punya bukti transfer. Tetap dicatat lunas?"))return;
+  const v=prompt("Jumlah yang diterima (Rp) dari "+b.kontingen,b.total||"");if(v===null)return;const jml=Math.round(Number(String(v).replace(/\D/g,"")));if(!(jml>0)){alert("Jumlah tidak valid.");return}
+  const code=b.id.slice(0,6).toUpperCase(),tgl=today();p={jml,tgl,noKw:"KW/"+tgl.slice(0,4)+"/"+code};
+  try{await CF.fs.collection(GBOOK).doc(b.id).update({paid:p});
+   await CF.fs.collection(GCODE).doc(code).set({ev:b.ev,bid:b.id,kontingen:b.kontingen,pj:b.pj,lodging:b.lodging,total:Number(b.total)||0,status:"lunas",paid:p,at:firebase.firestore.FieldValue.serverTimestamp()})}
+  catch(x){alert(x.code?gErr(x):x.message);return}
+  b.paid=p;bookingsPage()}
+ bkKw(b)}
+function bkKw(b){const e=ev(),p=b.paid,d={kontingen:b.kontingen,pj:b.pj,lodging:b.lodging,kode:b.id.slice(0,6).toUpperCase(),paid:p};
+ $("#printArea").innerHTML=`<div class="sheet">${kopHtml(e,"Kwitansi")}<h3 style="text-align:center;margin:10px 0">KWITANSI<br><span style="font-weight:400;font-size:13px">No. ${esc(p.noKw)}</span></h3><table class="meta" style="width:100%">${kwRows(d).map(([a,v])=>`<tr><td style="width:170px;vertical-align:top">${esc(a)}</td><td style="width:10px;vertical-align:top">:</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table><p style="margin:16px 0"><span style="display:inline-block;border:2px solid #000;padding:6px 16px;font-weight:700;font-size:18px">${rp(p.jml)}</span></p><div style="display:flex;justify-content:flex-end;margin-top:20px"><div style="text-align:center;min-width:200px">Bogor, ${fdate(p.tgl)}<br>Panitia Pelaksana<div style="height:70px"></div><u>(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</u></div></div></div>`;
+ WACTX=null;$("#dsWi").style.display="none";$("#modal").style.display="block"}
+
 const bkTime=t=>t&&t.toDate?t.toDate().toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
 var BKP={},BKPE=false;
 async function bookingsPage(){const H="Pesanan Penginapan";if(!gNeed(H))return;$("#app").innerHTML=`<h2>${H}</h2><div class="card">Memuat…</div>`;
@@ -1591,7 +1656,7 @@ async function bookingsPage(){const H="Pesanan Penginapan";if(!gNeed(H))return;$
  $("#app").innerHTML=`<h2>${H}</h2><div class="grid"><div class="card stat"><b>${BK.length}</b><span>Total pesanan</span></div><div class="card stat"><b>${cnt("baru")}</b><span>Menunggu konfirmasi</span></div><div class="card stat"><b>${nop}</b><span>Belum ada bukti transfer</span></div><div class="card stat"><b>${cnt("ok")}</b><span>Dikonfirmasi</span></div></div>
  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="g" onclick="bookingsPage()">Muat ulang</button>${BK.length?'<button class="g" onclick="bkXls()">Unduh Excel</button>':""}</p>
  ${BKPE?'<div class="note warn">Bukti transfer belum bisa dibaca. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.</div>':""}
- <div class="card">${BK.length?`<div class="tw"><table><tr><th>Kode</th><th>Kontingen</th><th>Penginapan</th><th>Pesanan</th><th>Total</th><th>Bukti transfer</th><th>Status</th><th></th></tr>${BK.map((b,i)=>`<tr><td><b>${esc(b.id.slice(0,6).toUpperCase())}</b><br><span class="mut">${bkTime(b.at)}</span></td><td><b>${esc(b.kontingen)}</b><br><span class="mut">PJ ${esc(b.pj)}${b.hp?" · "+esc(b.hp):""}<br>Ketua ${esc(b.ketua)}</span></td><td>${esc(b.lodging)}${b.pesan?`<br><span class="mut">Pesan: ${esc(b.pesan)}</span>`:""}</td><td>${b.jumlah} ${un(b)}${b.malam?`<br><span class="mut">${b.malam} malam · ${b.orang} orang</span>`:""}</td><td>${b.total>0?rp(b.total):"-"}</td><td>${BKP[b.id]?`<button class="g" onclick="bkProof(${i})">Lihat bukti</button>`:'<span class="tag">Belum ada</span>'}</td><td><span class="tag">${BST[b.status]||""}</span></td><td>${b.status!=="ok"?`<button class="r" onclick="bkSet(${i},'ok')">Konfirmasi</button> `:""}${b.status!=="batal"?`<button class="g" onclick="bkSet(${i},'batal')">Tolak</button> `:""}<button class="g" onclick="bkSet(${i},null)">Hapus</button></td></tr>`).join("")}</table></div>`:'<div class="empty">Belum ada pesanan masuk.</div>'}</div>
+ <div class="card">${BK.length?`<div class="tw"><table><tr><th>Kode</th><th>Kontingen</th><th>Penginapan</th><th>Pesanan</th><th>Total</th><th>Bukti transfer</th><th>Status</th><th></th></tr>${BK.map((b,i)=>`<tr><td><b>${esc(b.id.slice(0,6).toUpperCase())}</b><br><span class="mut">${bkTime(b.at)}</span></td><td><b>${esc(b.kontingen)}</b><br><span class="mut">PJ ${esc(b.pj)}${b.hp?" · "+esc(b.hp):""}<br>Ketua ${esc(b.ketua)}</span></td><td>${esc(b.lodging)}${b.pesan?`<br><span class="mut">Pesan: ${esc(b.pesan)}</span>`:""}</td><td>${b.jumlah} ${un(b)}${b.malam?`<br><span class="mut">${b.malam} malam · ${b.orang} orang</span>`:""}</td><td>${b.total>0?rp(b.total):"-"}</td><td>${BKP[b.id]?`<button class="g" onclick="bkProof(${i})">Lihat bukti</button>`:'<span class="tag">Belum ada</span>'}</td><td><span class="tag">${BST[b.status]||""}</span>${b.paid?'<br><span class="tag">Lunas</span>':""}</td><td>${b.status!=="batal"?`<button class="${b.paid?"g":"r"}" onclick="bkPay(${i})">${b.paid?"Kwitansi":"Terima lunas"}</button> `:""}${b.status!=="ok"?`<button class="r" onclick="bkSet(${i},'ok')">Konfirmasi</button> `:""}${b.status!=="batal"?`<button class="g" onclick="bkSet(${i},'batal')">Tolak</button> `:""}<button class="g" onclick="bkSet(${i},null)">Hapus</button></td></tr>`).join("")}</table></div>`:'<div class="empty">Belum ada pesanan masuk.</div>'}</div>
  <p class="mut">Sisa tempat di halaman tamu berkurang setelah pesanan dikonfirmasi. Periksa bukti transfer sebelum mengonfirmasi.</p>`}
 function bkProof(i){const b=BK[i],p=BKP[b.id];if(!p)return;const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)bkProofClose()};
  m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">Bukti transfer · ${esc(b.id.slice(0,6).toUpperCase())}</b><button class="gx" onclick="bkProofClose()" aria-label="Tutup">×</button></div><div class="gdb"><p class="gnote"><b>${esc(b.kontingen)}</b> · ${esc(b.lodging)}<br>Total tagihan: ${b.total>0?rp(b.total):"-"}</p><img src="${esc(p.img)}" alt="Bukti transfer" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="gact"><button class="g" onclick="bkProofDel(${i})">Hapus bukti</button><a class="gbtn" style="flex:1;text-align:center" href="${esc(p.img)}" download="Bukti-transfer-${esc(b.id.slice(0,6).toUpperCase())}.jpg">Unduh</a><button class="r" onclick="bkProofClose()">Tutup</button></div></div></div>`}
