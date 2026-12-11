@@ -201,6 +201,7 @@ details.dd>.ddl{position:absolute;z-index:30;left:0;min-width:100%;width:max-con
 .gbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.3}.glogo{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:16px;padding:6px}
 .ghero h1{font:800 clamp(36px,7vw,64px)/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:14px 0 6px;overflow-wrap:anywhere}.gorg{margin:0;color:#c3ccdd;font-size:17px}
 .gfacts{display:flex;flex-wrap:wrap;gap:14px 36px;margin:24px 0}.gfacts span{display:block;color:#9aa6bd;font-size:13px}.gfacts b{font-size:18px}
+.gbtn{display:inline-block;padding:10px 16px;border-radius:11px;background:var(--red);color:#fff;text-decoration:none;font-weight:600}
 .gcta{display:flex;gap:10px;flex-wrap:wrap}
 #guest h2,#guest section.card,#guest .ghero~.gwrap [id]{scroll-margin-top:72px}#guest h3{font:700 23px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 8px}#guest h2{margin-top:28px}
 .gtx{white-space:pre-line;overflow-wrap:anywhere}
@@ -1255,12 +1256,14 @@ async function usrCreate(){const c=CF.nu,un=$("#nuu").value.trim().toLowerCase()
   $("#fbmodal").innerHTML=`<div class="dlg"><h3>Akun dibuat</h3><p style="margin:6px 0">Berikan data ini kepada <b>${esc(c.nama)}</b>:</p><div class="rules" style="white-space:pre-wrap">Username     : ${esc(un)}\nKata sandi   : ${esc(pw)}</div><p class="mut" style="margin:10px 0 14px">Kata sandi ini tidak ditampilkan lagi setelah dialog ditutup.</p><div class="cmfoot"><button class="r" onclick="fbClose()">Selesai</button></div></div>`;fbUsersLoad()}
  catch(e){er.textContent=fbErr(e);bt.disabled=false;bt.textContent="Buat akun";if(cu){try{await cu.delete()}catch(x){}}try{if(sec)await sec.auth().signOut()}catch(x){}}}
 /* ===== LAYANAN KONTINGEN: halaman tamu, penginapan, pemesanan, proposal publik ===== */
-const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GCHUNK=700000,GMAXF=5*1024*1024;
+const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GCHUNK=700000;
 var G={info:null,lod:[],err:"",preview:false,sel:"",busy:false},LG={list:[],id:null,photos:[]},BK=[];
 const gErr=e=>e&&e.code==="permission-denied"?"Akses ditolak database. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.":fbErr(e);
 const gPrice=x=>x.harga>0?rp(x.harga)+" / "+x.satuan:"Hubungi panitia";
 const gSisa=x=>Math.max(0,(x.kapasitas||0)-(x.terisi||0));
 const gWa=n=>{let d=String(n||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);return d.length>=9?"https://wa.me/"+d:""};
+function gDrive(link){try{const u=new URL(String(link||"").trim());return u.protocol==="https:"&&["drive.google.com","docs.google.com"].includes(u.hostname)&&!u.pathname.includes("/folders/")&&u.pathname.length>1?u.href:""}catch(e){return""}}
+function gDirect(link){const u=gDrive(link),m=u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/);return m?"https://drive.google.com/uc?export=download&id="+m[1]:u}
 function gImg(file,max,limit){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();
  i.onload=()=>{let w=Math.min(max,i.width),q=.82,out="";for(let n=0;n<8;n++){const c=document.createElement("canvas");c.width=Math.round(w);c.height=Math.round(i.height*w/i.width);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q);if(out.length<=limit)break;w*=.82;q=Math.max(.55,q-.06)}URL.revokeObjectURL(u);out.length<=limit?ok(out):no(new Error("Foto terlalu besar."))};
  i.onerror=()=>{URL.revokeObjectURL(u);no(new Error("File bukan gambar yang didukung (gunakan JPG atau PNG)."))};i.src=u})}
@@ -1298,11 +1301,10 @@ function guestDraw(){const el=$("#guest"),i=G.info;
     ${x.ket?`<p class="gtx">${esc(x.ket)}</p>`:""}
     <button class="r" ${s?"":"disabled"} onclick="gPick('${x.id}')">${s?"Pesan penginapan ini":"Sudah penuh"}</button></div></article>`}).join("")}</div>
   <section class="card" id="gform"></section>`:'<div class="card"><p style="margin:0">Daftar penginapan belum tersedia.</p></div>'}
-  ${p?`<section class="card" id="gprop"><h3>Proposal kegiatan</h3><p class="mut" style="margin:0 0 12px">${esc(p.name)} · ${gSize(p.size)} · diperbarui ${fdate(p.at)}</p><button class="r" id="gdl" onclick="gDownload()">Unduh proposal</button></section>`:""}
+  ${p?`<section class="card" id="gprop"><h3>Proposal kegiatan</h3><p class="mut" style="margin:0 0 12px">${esc(p.name)} · diperbarui ${fdate(p.at)}</p>${p.link?`<a class="gbtn" href="${esc(gDirect(p.link))}" target="_blank" rel="noopener">Unduh proposal</a>`:'<button class="r" id="gdl" onclick="gDownload()">Unduh proposal</button>'}</section>`:""}
   ${i.kontak||wa?`<section class="card"><h3>Hubungi panitia</h3>${i.kontak?`<div class="gtx">${esc(i.kontak)}</div>`:""}${wa?`<p style="margin:10px 0 0"><a href="${wa}" target="_blank" rel="noopener">Chat WhatsApp ${esc(i.wa)}</a></p>`:""}</section>`:""}
  </div>`;
  if(G.lod.length)gFormDraw()}
-const gSize=n=>n>1048576?(n/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(n/1024))+" KB";
 function gZoom(n,k){const x=G.lod[n],f=x.foto,i=(k+f.length)%f.length,m=$("#cmodal");
  m.innerHTML=`<div class="gzoom"><img src="${esc(f[i])}" alt="Foto ${esc(x.nama)}"><div class="cmfoot"><span>${esc(x.nama)} · ${i+1}/${f.length}</span>${f.length>1?`<button class="g" onclick="gZoom(${n},${i-1})">Sebelumnya</button><button class="g" onclick="gZoom(${n},${i+1})">Berikutnya</button>`:""}<button class="r" onclick="gZoomClose()">Tutup</button></div></div>`;m.style.display="block"}
 function gZoomClose(){$("#cmodal").style.display="none";$("#cmodal").innerHTML=""}
@@ -1337,7 +1339,7 @@ const gNeed=h=>{if(CF.user&&CF.fs)return true;$("#app").innerHTML=`<h2>${h}</h2>
 async function guestAdmin(){const H="Halaman Tamu";if(!gNeed(H))return;const e=ev();$("#app").innerHTML=`<h2>${H}</h2><div class="card">Memuat…</div>`;
  let i=null;try{const s=await CF.fs.doc(GPUB).get();i=s.exists?s.data():null}catch(x){$("#app").innerHTML=`<h2>${H}</h2><div class="card">${esc(gErr(x))}</div>`;return}
  if(location.hash!=="#guestpage")return;
- const same=i&&i.ev===e.id,d=same?i:{},lb=((e.prop&&e.prop.sec)||[]).find(s=>s.t==="Latar Belakang"),p=i&&i.proposal;G.cur=i;
+ const same=i&&i.ev===e.id,d=same?i:{},lb=((e.prop&&e.prop.sec)||[]).find(s=>s.t==="Latar Belakang"),p=i&&i.proposal;G.cur=i;G.files=((e.prop&&e.prop.files)||[]).filter(f=>gDrive(f.link));
  const ta=(id,l,val,h,ph)=>`<label for="${id}">${l}</label><textarea id="${id}" style="min-height:${h}px" placeholder="${ph||""}">${esc(val||"")}</textarea>`;
  $("#app").innerHTML=`<h2>${H}</h2>
  <div class="card"><p style="margin:0 0 10px">${!i?"Halaman tamu <b>belum diterbitkan</b>.":same?"Halaman tamu menampilkan kejuaraan ini.":`Halaman tamu sedang menampilkan <b>${esc(i.name)}</b>. Menerbitkan akan menggantinya dengan <b>${esc(e.name)}</b>.`}</p>
@@ -1349,10 +1351,13 @@ async function guestAdmin(){const H="Halaman Tamu";if(!gNeed(H))return;const e=e
   <div class="row"><div><label for="gw">Nomor WhatsApp panitia (opsional)</label><input id="gw" inputmode="tel" value="${esc(d.wa||"")}" placeholder="08…"></div><div><label for="gfoto">Foto sampul (opsional)</label><input id="gfoto" type="file" accept="image/*"></div></div>
   ${d.banner?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gfotox">Hapus foto sampul yang sekarang</label>`:""}
   <p style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0"><button class="r" id="gpb" onclick="guestPublish()">Terbitkan</button><button class="g" onclick="guestShow(true)">Lihat halaman tamu</button></p></div>
- <div class="card"><b>Proposal untuk diunduh kontingen</b><p style="margin:6px 0 10px">${p?`Sekarang: <b>${esc(p.name)}</b> (${gSize(p.size)}, ${fdate(p.at)})`:"Belum ada proposal yang dibagikan."}</p>
-  ${!i||!same?'<p class="mut" style="margin:0">Terbitkan halaman acara di atas terlebih dahulu.</p>':`<label for="gpf">Unggah berkas PDF atau Word (maks. 5 MB)</label><input id="gpf" type="file" accept=".pdf,.doc,.docx" onchange="gPropFile(this)">
-  <p style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0"><button class="g" onclick="gPropAuto()">Pakai proposal dari menu Proposal (Word)</button>${p?'<button class="g" onclick="gPropRemove()">Berhenti membagikan</button>':""}</p>
-  <p class="mut" style="margin:10px 0 0">Siapa pun yang membuka aplikasi bisa mengunduh berkas ini. Periksa dulu rincian anggaran dan data pribadi di dalamnya.</p>`}<p id="gps" class="mut" style="margin:8px 0 0"></p></div>`}
+ <div class="card"><b>Proposal untuk diunduh kontingen</b><p style="margin:6px 0 10px">${p?`Sekarang: <b>${esc(p.name)}</b> (${fdate(p.at)})${p.link&&gDrive(p.link)?` · <a href="${esc(gDrive(p.link))}" target="_blank" rel="noopener">Buka</a>`:""}`:"Belum ada proposal yang dibagikan."}</p>
+  ${!i||!same?'<p class="mut" style="margin:0">Terbitkan halaman acara di atas terlebih dahulu.</p>':`<ol style="margin:0 0 10px;padding-left:20px"><li>Unggah file proposal ke <a href="https://drive.google.com" target="_blank" rel="noopener">Google Drive</a>.</li><li>Klik kanan file › Bagikan › Akses umum: <b>Siapa saja yang memiliki link</b> (Pelihat).</li><li>Salin link, lalu tempel di bawah ini.</li></ol>
+  ${G.files.length?`<label for="gph">Atau pilih dari riwayat unggahan menu Proposal</label><select id="gph" onchange="gPropPick(this.value)"><option value="">Pilih berkas</option>${G.files.map((f,k)=>`<option value="${k}">${esc(f.name)} (${esc(f.kind)}, ${fdate(f.at)})</option>`).join("")}</select>`:""}
+  <label for="gpl">Link file Google Drive</label><input id="gpl" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/…" value="${esc((p&&p.link)||"")}">
+  <label for="gpn">Nama proposal yang tampil</label><input id="gpn" maxlength="100" value="${esc((p&&p.link&&p.name)||"Proposal "+e.name)}">
+  <p style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0"><button class="r" onclick="gPropSave()">Bagikan proposal</button>${p?'<button class="g" onclick="gPropRemove()">Berhenti membagikan</button>':""}</p>
+  <p class="mut" style="margin:10px 0 0">Siapa pun yang membuka aplikasi bisa mengunduh berkas ini. Periksa dulu rincian anggaran dan data pribadi di dalamnya.</p>`}</div>`}
 async function guestPublish(){const e=ev(),b=$("#gpb"),old=G.cur,same=old&&old.ev===e.id,v=i=>$("#"+i).value.trim();
  if(!v("gd")){alert("Isi penjelasan acara.");return}b.disabled=true;b.textContent="Menerbitkan…";
  try{const f=$("#gfoto").files[0];let banner=same?old.banner||"":"";if($("#gfotox")&&$("#gfotox").checked)banner="";if(f)banner=await gImg(f,1400,350000);
@@ -1360,18 +1365,11 @@ async function guestPublish(){const e=ev(),b=$("#gpb"),old=G.cur,same=old&&old.e
   await CF.fs.doc(GPUB).set({ev:e.id,name:e.name||"",org:e.org||"",date:e.date||"",place:e.place||"",logo,banner,desc:v("gd"),nomor:v("gn"),jadwal:v("gj"),kontak:v("gk"),wa:v("gw"),proposal:same?old.proposal||null:null});
   if(old&&!same&&old.proposal)await gPropClean(old.proposal);fbNote("Halaman tamu diterbitkan");guestAdmin()}
  catch(x){alert(x.code?gErr(x):x.message);b.disabled=false;b.textContent="Terbitkan"}}
-async function gPropClean(p){try{const col=CF.fs.doc(GPUB).collection("files");for(let i=0;i<p.parts;i++)await col.doc(p.ver+"_"+i).delete()}catch(e){console.warn(e)}}
-async function gPropSave(name,blob){if(blob.size>GMAXF){alert("Ukuran berkas maksimal 5 MB. Kompres PDF-nya terlebih dahulu.");return}
- const st=$("#gps");st.textContent="Mengunggah…";
- try{const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]||"");r.onerror=no;r.readAsDataURL(blob)});
-  const ver=uid(),n=Math.ceil(data.length/GCHUNK),col=CF.fs.doc(GPUB).collection("files"),old=G.cur&&G.cur.proposal;
-  for(let i=0;i<n;i++)await col.doc(ver+"_"+i).set({data:data.slice(i*GCHUNK,(i+1)*GCHUNK)});
-  await CF.fs.doc(GPUB).update({proposal:{name,mime:blob.type||"application/octet-stream",size:blob.size,parts:n,ver,at:today()}});
-  if(old)await gPropClean(old);fbNote("Proposal dibagikan");guestAdmin()}
- catch(x){st.textContent="";alert(x.code?gErr(x):x.message)}}
-function gPropFile(inp){const f=inp.files[0];if(!f)return;if(!/\.(pdf|docx?)$/i.test(f.name)){alert("Gunakan berkas PDF atau Word.");inp.value="";return}gPropSave(f.name,f)}
-function gPropAuto(){if(!confirm("Bagikan proposal dari menu Proposal? Semua bagian yang dicentang, termasuk anggaran dan susunan panitia, bisa dibaca siapa saja."))return;
- gPropSave(propFile(".doc"),new Blob(["\ufeff"+propWordHtml()],{type:"application/msword"}))}
+async function gPropClean(p){if(!p||!p.parts)return;try{const col=CF.fs.doc(GPUB).collection("files");for(let i=0;i<p.parts;i++)await col.doc(p.ver+"_"+i).delete()}catch(e){console.warn(e)}}
+function gPropPick(k){const f=G.files[k];if(!f)return;$("#gpl").value=f.link;$("#gpn").value=f.name}
+async function gPropSave(){const link=gDrive($("#gpl").value),name=$("#gpn").value.trim()||"Proposal kegiatan",old=G.cur&&G.cur.proposal;
+ if(!link){alert("Tempel link file dari Google Drive (bukan link folder).");return}
+ try{await CF.fs.doc(GPUB).update({proposal:{name,link,at:today()}});await gPropClean(old);fbNote("Proposal dibagikan");guestAdmin()}catch(x){alert(gErr(x))}}
 async function gPropRemove(){if(!confirm("Berhenti membagikan proposal?"))return;try{const p=G.cur.proposal;await CF.fs.doc(GPUB).update({proposal:null});await gPropClean(p);guestAdmin()}catch(x){alert(gErr(x))}}
 
 /* ---------- Panitia: Penginapan ---------- */
