@@ -195,25 +195,58 @@ details.dd{position:relative}details.dd>summary{list-style:none;cursor:pointer;b
 details.dd>.ddl{position:absolute;z-index:30;left:0;min-width:100%;width:max-content;max-width:80vw;max-height:260px;overflow:auto;background:#fff;border:1px solid #d5dbe6;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:6px}details.dd>.ddl label{display:flex;gap:8px;align-items:center;margin:0;padding:6px 8px;cursor:pointer;color:#1a1f2b;font-size:14px}details.dd>.ddl input{width:auto;min-height:0;flex:0 0 auto;margin:0}</style>
 <style>
 #guest{display:none}body.guest{background:var(--bg)}body.guest #guest{display:block}body.guest #side,body.guest #mtop,body.guest main,body.guest #profbtn{display:none!important}
-.gbar{position:sticky;top:0;z-index:15;display:flex;gap:10px;align-items:center;padding:10px 16px;background:var(--ink);color:#fff}.gbar b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 19px/1.2 "Barlow Condensed","Arial Narrow",sans-serif}.gbar button{flex:none}
-.gwrap{max-width:1000px;margin:0 auto;padding:20px 16px}.gload{padding:80px 20px;text-align:center;color:var(--mut)}
-.ghero{position:relative;background:var(--ink);color:#fff;border-bottom:6px solid var(--red);overflow:hidden}.ghero .gwrap{position:relative;padding-top:44px;padding-bottom:36px}
-.gbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.3}.glogo{width:96px;height:96px;object-fit:contain;background:#fff;border-radius:16px;padding:6px}
-.ghero h1{font:800 clamp(36px,7vw,64px)/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:14px 0 6px;overflow-wrap:anywhere}.gorg{margin:0;color:#c3ccdd;font-size:17px}
-.gfacts{display:flex;flex-wrap:wrap;gap:14px 36px;margin:24px 0}.gfacts span{display:block;color:#9aa6bd;font-size:13px}.gfacts b{font-size:18px}
-.gbtn{display:inline-block;padding:10px 16px;border-radius:11px;background:var(--red);color:#fff;text-decoration:none;font-weight:600}
-.gcta{display:flex;gap:10px;flex-wrap:wrap}
-#guest h2,#guest section.card,#guest .ghero~.gwrap [id]{scroll-margin-top:72px}#guest h3{font:700 23px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 8px}#guest h2{margin-top:28px}
+.gbar{position:sticky;top:0;z-index:15;background:rgba(17,21,29,.86);-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px);color:#fff;border-bottom:1px solid rgba(255,255,255,.08)}
+.gbi{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+.gbar .gname{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:800 21px/1.2 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.2px}.gbar button{flex:none}
+.gnav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}.gnav::-webkit-scrollbar{display:none}.gnav a{color:#c3ccdd;text-decoration:none;padding:7px 13px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap}.gnav a:hover,.gnav a:focus-visible{background:rgba(255,255,255,.12);color:#fff}
+.gwrap{max-width:1100px;margin:0 auto;padding:22px 16px 40px}.gload{padding:80px 20px;text-align:center;color:var(--mut)}
+.ghero{position:relative;isolation:isolate;overflow:hidden;color:#fff;background:radial-gradient(900px 420px at 88% -10%,#34477a 0,transparent 62%),linear-gradient(160deg,#11151d,#1b2336)}
+.ghero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--red),#ff7a45 55%,var(--red))}
+.gbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.38;z-index:-2}.gshade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(17,21,29,.3),rgba(17,21,29,.9))}
+.ghero .gwrap{padding-top:clamp(34px,8vw,84px);padding-bottom:clamp(32px,6vw,60px)}
+.glogo{width:clamp(72px,14vw,104px);height:clamp(72px,14vw,104px);object-fit:contain;background:#fff;border-radius:22px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.ghero h1{font:800 clamp(38px,8vw,74px)/.98 "Barlow Condensed","Arial Narrow",sans-serif;margin:18px 0 8px;overflow-wrap:anywhere;text-wrap:balance}.gorg{margin:0;color:#c3ccdd;font-size:clamp(15px,2.4vw,18px)}
+.gfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:26px 0 24px;max-width:780px}
+.gfacts>div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px 14px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.gfacts span{display:block;color:#aab5cc;font-size:12px;text-transform:uppercase;letter-spacing:.08em}.gfacts b{display:block;font-size:18px;margin-top:2px}
+.gcta{display:flex;gap:10px;flex-wrap:wrap}.ghero .g{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.28)}
+.gbtn{display:inline-block;padding:11px 18px;border-radius:12px;background:var(--red);color:#fff;text-decoration:none;font-weight:600}.gbtn:hover{background:var(--reddk)}
+#guest section.card,#guest .gsh,#guest .gcard{scroll-margin-top:80px}#guest h3{font:700 23px/1.15 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 8px}
+#guest section.card{border-radius:20px;padding:20px 22px;margin:0 0 16px;box-shadow:0 1px 2px rgba(17,21,29,.04),0 8px 24px rgba(17,21,29,.05)}
+.gsh{display:flex;align-items:center;gap:10px;margin:34px 0 14px}.gsh::before{content:"";width:6px;height:30px;border-radius:3px;background:var(--red)}#guest .gsh h2{margin:0;font:800 clamp(26px,4vw,36px)/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
 .gtx{white-space:pre-line;overflow-wrap:anywhere}
-.glist{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-bottom:16px}
-.gcard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-#guest .gmain{display:block;width:100%;aspect-ratio:4/3;padding:0;border-radius:0;background:#e9ecf2;min-height:0}.gmain img{width:100%;height:100%;object-fit:cover;display:block}#guest div.gnone{display:grid;place-items:center;color:var(--mut)}
-.gthumbs{display:flex;gap:6px;padding:8px 14px 0}.gthumbs button{padding:0;min-height:0;width:56px;height:44px;border-radius:8px;overflow:hidden;background:#e9ecf2}.gthumbs img{width:100%;height:100%;object-fit:cover}
-.gbody{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}.gbody p{margin:0}.gbody dl{margin:0}.gbody dl div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}.gbody dt{color:var(--mut)}.gbody dd{margin:0;font-weight:600;text-align:right}.gbody>button{margin-top:auto}
-button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:10px 0;min-height:1.3em}.gcode{font-size:26px;letter-spacing:2px}
-.gzoom{max-width:900px;margin:20px auto;background:#fff;border-radius:16px;padding:12px}.gzoom img{display:block;width:100%;max-height:70vh;object-fit:contain;margin-bottom:10px}.gzoom .cmfoot{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.glist{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));margin-bottom:16px}
+.gcard{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(17,21,29,.04),0 8px 24px rgba(17,21,29,.05);transition:transform .2s,box-shadow .2s}
+@media(hover:hover){.gcard:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(17,21,29,.14)}.gcard:hover .gmain img{transform:scale(1.04)}}
+#guest .gmain{display:block;position:relative;width:100%;aspect-ratio:4/3;padding:0;border:0;border-radius:0;background:#e9ecf2;min-height:0;overflow:hidden;cursor:pointer}.gmain img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.gmain .gnone{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.gpill{position:absolute;left:12px;bottom:12px;background:rgba(17,21,29,.84);color:#fff;border-radius:999px;padding:5px 13px;font-weight:700;font-size:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.gcnt{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.92);color:var(--tx);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.gbody{padding:16px;display:flex;flex-direction:column;gap:10px;flex:1}.gbody h3{margin:0}.gbody p{margin:0}.gbody>button{margin-top:auto}.gket{font-size:14px;color:#3a4558}
+.gchips{display:flex;flex-wrap:wrap;gap:6px}.gchips span{background:#eef1f7;border-radius:999px;padding:4px 11px;font-size:13px;font-weight:600;color:#3a4558}.gchips .ok{background:#e3f4ec;color:var(--ok)}.gchips .low{background:#fff1dc;color:#9a5a00}.gchips .full{background:#fde7e9;color:var(--reddk)}
+.gprop{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.gprop .gic{flex:none;width:54px;height:54px;border-radius:15px;background:#fde7e9;color:var(--red);display:grid;place-items:center}.gprop .gic svg{width:28px;height:28px}.gprop .gt{flex:1;min-width:200px}.gprop h3{margin:0 0 2px}
+.gwa{display:inline-flex;gap:8px;align-items:center;background:#1fa855;color:#fff;border-radius:12px;padding:10px 16px;text-decoration:none;font-weight:600}.gwa:hover{background:#178a45}
+.gfoot{text-align:center;color:var(--mut);font-size:13px;padding:6px 16px calc(28px + env(safe-area-inset-bottom))}
+button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:10px 0;min-height:1.3em}.gcode{font-size:30px;letter-spacing:3px}
+#cmodal.gm{align-items:center;justify-content:center;padding:16px;animation:gfade .18s ease}
+.gdlg{background:#fff;border-radius:22px;width:100%;max-width:640px;max-height:min(92vh,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45);animation:gpop .22s cubic-bezier(.2,.9,.3,1.1)}
+.gdh{display:flex;align-items:center;gap:10px;padding:14px 14px 10px 20px}.gdh b{flex:1;min-width:0;font:800 27px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;overflow-wrap:anywhere}
+.gx{flex:none;width:40px;height:40px;border-radius:50%;padding:0;font-size:26px;line-height:1;background:#eef1f7;color:var(--tx);border:0;cursor:pointer}
+.gsteps{display:flex;gap:6px;list-style:none;margin:0;padding:0 20px 10px}.gsteps li{flex:1;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut);border-top:3px solid var(--line);padding-top:6px}
+.gsteps i{font-style:normal;width:20px;height:20px;border-radius:50%;background:#e2e6ed;display:grid;place-items:center;font-size:12px}.gsteps .on{color:var(--tx);border-color:var(--red)}.gsteps .on i{background:var(--red);color:#fff}.gsteps .done{color:var(--ok);border-color:var(--ok)}.gsteps .done i{background:var(--ok);color:#fff}
+.gdb{padding:4px 20px 20px;overflow:auto;-webkit-overflow-scrolling:touch}.gdb p{margin:0 0 10px}
+.gdlg input,.gdlg textarea,.gdlg select{font-size:16px}.gdlg textarea{min-height:120px;resize:vertical}
+.gph{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#e9ecf2}.gph img{width:100%;height:100%;object-fit:cover;display:block}.gph .gnone{height:100%;display:grid;place-items:center;color:var(--mut)}
+.gpv,.gpn{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;padding:0;background:rgba(17,21,29,.62);color:#fff;border:0;font-size:26px;line-height:1;cursor:pointer}.gpv{left:10px}.gpn{right:10px}
+.gphc{position:absolute;right:10px;bottom:10px;background:rgba(17,21,29,.72);color:#fff;border-radius:999px;padding:2px 10px;font-size:13px}
+.gth2{display:flex;gap:6px;margin:8px 0 12px;overflow-x:auto}.gth2 button{flex:none;padding:0;width:64px;height:48px;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#e9ecf2;min-height:0}.gth2 button.on{border-color:var(--red)}.gth2 img{width:100%;height:100%;object-fit:cover;display:block}
+.gprice{font:800 28px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:12px 0 8px}
+.gnote{background:#f2f4f7;border-radius:12px;padding:10px 12px;font-size:14px;color:#3a4558;white-space:pre-line;overflow-wrap:anywhere;margin:0 0 6px}
+.gact{display:flex;gap:10px;margin-top:16px}.gact button{flex:1}
+@keyframes gfade{from{opacity:0}}@keyframes gpop{from{transform:translateY(14px) scale(.97);opacity:0}}@keyframes gsheet{from{transform:translateY(48px);opacity:0}}
+@media(max-width:700px){.gbi{padding-top:8px;padding-bottom:8px}.gnav{order:3;flex:0 0 100%;margin:0 -6px}.gcta button,.gcta .gbtn{flex:1;text-align:center}.gfacts{grid-template-columns:1fr 1fr}.gfacts>div:first-child{grid-column:1/-1}#guest section.card{padding:16px}}
+@media(max-width:600px){#cmodal.gm{align-items:flex-end;padding:0}.gdlg{border-radius:22px 22px 0 0;max-width:none;max-height:94vh;animation:gsheet .25s ease}.gdh b{font-size:24px}.gdb{padding-bottom:calc(20px + env(safe-area-inset-bottom))}.gsteps{padding-left:16px;padding-right:16px}}
+@media(prefers-reduced-motion:reduce){.gdlg,#cmodal.gm{animation:none}.gcard,.gmain img{transition:none}}
 .lprev{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.lprev figure{margin:0;display:grid;gap:6px}.lprev img{width:130px;height:98px;object-fit:cover;border-radius:10px}.lthumb{width:72px;height:54px;object-fit:cover;border-radius:8px}
-@media(max-width:700px){.gcta button{flex:1}}
 @media(max-width:900px){#nav .prim{grid-template-columns:repeat(6,minmax(0,1fr))}#nav .prim>*{min-width:0}#nav .prim .s{font-size:10px}}
 @media print{#guest{display:none!important}}
 </style>
@@ -1076,8 +1109,9 @@ service cloud.firestore {
     }
     // Pesanan: tamu hanya bisa mengirim, hanya panitia yang bisa membaca
     match /eams_bookings/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['ev','lodgingId','lodging','kontingen','pj','ketua','jumlah','status','at'])
+      allow create: if request.resource.data.keys().hasOnly(['ev','lodgingId','lodging','kontingen','pj','ketua','jumlah','status','at','pesan'])
         && request.resource.data.keys().hasAll(['ev','lodgingId','lodging','kontingen','pj','ketua','jumlah','status','at'])
+        && (!('pesan' in request.resource.data) || (request.resource.data.pesan is string && request.resource.data.pesan.size() <= 500))
         && validText(request.resource.data.kontingen) && validText(request.resource.data.pj)
         && validText(request.resource.data.ketua) && validText(request.resource.data.lodging)
         && request.resource.data.jumlah is int
@@ -1257,7 +1291,7 @@ async function usrCreate(){const c=CF.nu,un=$("#nuu").value.trim().toLowerCase()
  catch(e){er.textContent=fbErr(e);bt.disabled=false;bt.textContent="Buat akun";if(cu){try{await cu.delete()}catch(x){}}try{if(sec)await sec.auth().signOut()}catch(x){}}}
 /* ===== LAYANAN KONTINGEN: halaman tamu, penginapan, pemesanan, proposal publik ===== */
 const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GCHUNK=700000;
-var G={info:null,lod:[],err:"",preview:false,sel:"",busy:false},LG={list:[],id:null,photos:[]},BK=[];
+var G={info:null,lod:[],err:"",preview:false,sel:"",busy:false,m:null},LG={list:[],id:null,photos:[]},BK=[];
 const gErr=e=>e&&e.code==="permission-denied"?"Akses ditolak database. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.":fbErr(e);
 const gPrice=x=>x.harga>0?rp(x.harga)+" / "+x.satuan:"Hubungi panitia";
 const gSisa=x=>Math.max(0,(x.kapasitas||0)-(x.terisi||0));
@@ -1276,57 +1310,82 @@ function guestBack(){guestHide();route()}
 async function guestLoad(){const el=$("#guest");el.innerHTML='<div class="gload">Memuat informasi acara…</div>';G.err="";G.info=null;G.lod=[];
  try{const s=await CF.fs.doc(GPUB).get();if(s.exists){G.info=s.data();G.lod=await gLodList(G.info.ev)}}catch(e){G.err=e.code==="permission-denied"?"Halaman acara belum dibuka oleh panitia.":fbErr(e)}
  if(document.body.classList.contains("guest"))guestDraw()}
-function guestTop(){return `<header class="gbar"><div class="mark" aria-hidden="true"><img src="${APPLOGO}" alt=""></div><b>${esc(G.info?G.info.name:"Karate Event")}</b>${G.preview?`<button class="r" onclick="guestBack()">Kembali ke panel</button>`:`<button class="g" onclick="guestLogin()">Masuk panitia</button>`}</header>`}
+function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc],["ginap","Penginapan",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)]].filter(x=>x[2]):[];
+ return `<header class="gbar"><div class="gbi"><div class="mark" aria-hidden="true"><img src="${APPLOGO}" alt=""></div><b class="gname">${esc(i?i.name:"Karate Event")}</b>${G.preview?`<button class="r" onclick="guestBack()">Kembali ke panel</button>`:`<button class="g" onclick="guestLogin()">Masuk panitia</button>`}${l.length?`<nav class="gnav" aria-label="Menu halaman">${l.map(x=>`<a href="#${x[0]}" onclick="gGo('${x[0]}');return false">${x[1]}</a>`).join("")}</nav>`:""}</div></header>`}
 function guestLogin(){CF.gate=false;fbGate()}
 const gGo=id=>$("#"+id).scrollIntoView({behavior:"smooth"});
 function guestDraw(){const el=$("#guest"),i=G.info;
  if(!i){el.innerHTML=guestTop()+`<div class="gwrap"><div class="card"><h2>Informasi acara belum tersedia</h2><p style="margin:0 0 12px">${esc(G.err||"Panitia belum menerbitkan halaman acara. Silakan kembali lagi nanti.")}</p><button class="g" onclick="guestLoad()">Muat ulang</button></div></div>`;return}
  const days=i.date?Math.ceil((new Date(i.date+"T00:00")-new Date())/864e5):null,wa=gWa(i.wa),p=i.proposal,
- tx=(t,v)=>v?`<section class="card"><h3>${t}</h3><div class="gtx">${esc(v)}</div></section>`:"";
+ tx=(id,t,v)=>v?`<section class="card" ${id?`id="${id}"`:""}><h3>${t}</h3><div class="gtx">${esc(v)}</div></section>`:"";
  el.innerHTML=guestTop()+`
- <section class="ghero">${i.banner?`<img class="gbg" src="${esc(i.banner)}" alt="">`:""}<div class="gwrap">
+ <section class="ghero">${i.banner?`<img class="gbg" src="${esc(i.banner)}" alt="">`:""}<div class="gshade"></div><div class="gwrap">
   ${i.logo?`<img class="glogo" src="${esc(i.logo)}" alt="Logo acara">`:""}
   <h1>${esc(i.name)}</h1>${i.org?`<p class="gorg">${esc(i.org)}</p>`:""}
-  <div class="gfacts"><div><span>Tanggal</span><b>${i.date?fdate(i.date):"Segera diumumkan"}</b></div><div><span>Venue</span><b>${esc(i.place||"Segera diumumkan")}</b></div>${days!==null&&days>0?`<div><span>Hitung mundur</span><b>${days} hari lagi</b></div>`:""}</div>
+  <div class="gfacts"><div><span>Tanggal</span><b>${i.date?fdate(i.date):"Segera diumumkan"}</b></div><div><span>Venue</span><b>${esc(i.place||"Segera diumumkan")}</b></div>${days!==null&&days>0?`<div><span>Hitung mundur</span><b>${days} hari lagi</b></div>`:days===0?`<div><span>Hitung mundur</span><b>Hari ini</b></div>`:""}</div>
   <div class="gcta"><button class="r" onclick="gGo('ginap')">Pesan penginapan</button>${p?`<button class="g" onclick="gGo('gprop')">Unduh proposal</button>`:""}</div>
  </div></section>
  <div class="gwrap">
-  ${tx("Tentang acara",i.desc)}${tx("Nomor pertandingan",i.nomor)}${tx("Jadwal kegiatan",i.jadwal)}
-  <h2 id="ginap">Penginapan dari panitia</h2>
-  ${G.lod.length?`<div class="glist">${G.lod.map((x,n)=>{const s=gSisa(x),f=x.foto||[];return `<article class="gcard">
-   ${f.length?`<button class="gmain" onclick="gZoom(${n},0)" aria-label="Perbesar foto ${esc(x.nama)}"><img src="${esc(f[0])}" alt="Foto ${esc(x.nama)}"></button>`:'<div class="gmain gnone">Belum ada foto</div>'}
-   ${f.length>1?`<div class="gthumbs">${f.map((u,k)=>`<button onclick="gZoom(${n},${k})" aria-label="Foto ${k+1}"><img src="${esc(u)}" alt=""></button>`).join("")}</div>`:""}
+  ${tx("gtentang","Tentang acara",i.desc)}${tx("","Nomor pertandingan",i.nomor)}${tx("","Jadwal kegiatan",i.jadwal)}
+  <div class="gsh" id="ginap"><h2>Penginapan dari panitia</h2></div>
+  ${G.lod.length?`<div class="glist">${G.lod.map((x,n)=>{const s=gSisa(x),f=x.foto||[],cls=!s?"full":s<=5?"low":"ok";return `<article class="gcard">
+   <button class="gmain" onclick="gOpen(${n})" aria-label="Lihat foto dan pesan ${esc(x.nama)}">${f.length?`<img loading="lazy" decoding="async" src="${esc(f[0])}" alt="Foto ${esc(x.nama)}" onerror="this.remove()">`:""}<span class="gnone">${f.length?"":"Belum ada foto"}</span><span class="gpill">${esc(gPrice(x))}</span>${f.length>1?`<span class="gcnt">${f.length} foto</span>`:""}</button>
    <div class="gbody"><h3>${esc(x.nama)}</h3>${x.alamat?`<p class="mut">${esc(x.alamat)}</p>`:""}
-    <dl><div><dt>Harga</dt><dd>${esc(gPrice(x))}</dd></div><div><dt>Kapasitas</dt><dd>${x.kapasitas} orang</dd></div><div><dt>Jarak ke venue</dt><dd>${String(x.jarak).replace(".",",")} km</dd></div><div><dt>Tersisa</dt><dd>${s?s+" orang":"Penuh"}</dd></div></dl>
-    ${x.ket?`<p class="gtx">${esc(x.ket)}</p>`:""}
-    <button class="r" ${s?"":"disabled"} onclick="gPick('${x.id}')">${s?"Pesan penginapan ini":"Sudah penuh"}</button></div></article>`}).join("")}</div>
-  <section class="card" id="gform"></section>`:'<div class="card"><p style="margin:0">Daftar penginapan belum tersedia.</p></div>'}
-  ${p?`<section class="card" id="gprop"><h3>Proposal kegiatan</h3><p class="mut" style="margin:0 0 12px">${esc(p.name)} · diperbarui ${fdate(p.at)}</p>${p.link?`<a class="gbtn" href="${esc(gDirect(p.link))}" target="_blank" rel="noopener">Unduh proposal</a>`:'<button class="r" id="gdl" onclick="gDownload()">Unduh proposal</button>'}</section>`:""}
-  ${i.kontak||wa?`<section class="card"><h3>Hubungi panitia</h3>${i.kontak?`<div class="gtx">${esc(i.kontak)}</div>`:""}${wa?`<p style="margin:10px 0 0"><a href="${wa}" target="_blank" rel="noopener">Chat WhatsApp ${esc(i.wa)}</a></p>`:""}</section>`:""}
- </div>`;
- if(G.lod.length)gFormDraw()}
-function gZoom(n,k){const x=G.lod[n],f=x.foto,i=(k+f.length)%f.length,m=$("#cmodal");
- m.innerHTML=`<div class="gzoom"><img src="${esc(f[i])}" alt="Foto ${esc(x.nama)}"><div class="cmfoot"><span>${esc(x.nama)} · ${i+1}/${f.length}</span>${f.length>1?`<button class="g" onclick="gZoom(${n},${i-1})">Sebelumnya</button><button class="g" onclick="gZoom(${n},${i+1})">Berikutnya</button>`:""}<button class="r" onclick="gZoomClose()">Tutup</button></div></div>`;m.style.display="block"}
-function gZoomClose(){$("#cmodal").style.display="none";$("#cmodal").innerHTML=""}
-function gPick(id){G.sel=id;const s=$("#bkl");if(!s)gFormDraw();else s.value=id;gGo("gform")}
-function gFormDraw(){const open=G.lod.filter(gSisa);
- $("#gform").innerHTML=`<h3>Formulir pemesanan penginapan</h3>${open.length?`<form onsubmit="gSubmit(event)">
- <label for="bkl">Pilihan penginapan</label><select id="bkl" required><option value="">Pilih penginapan</option>${open.map(x=>`<option value="${x.id}" ${x.id===G.sel?"selected":""}>${esc(x.nama)} — ${esc(gPrice(x))} (sisa ${gSisa(x)} orang)</option>`).join("")}</select>
- <label for="bkk">Nama kontingen</label><input id="bkk" required maxlength="100">
- <label for="bkp">Penanggung jawab</label><input id="bkp" required maxlength="100">
- <label for="bkt">Ketua kontingen</label><input id="bkt" required maxlength="100">
- <label for="bkn">Jumlah peserta</label><input id="bkn" type="number" inputmode="numeric" min="1" max="1000" step="1" required>
- <p id="bkx" role="alert" class="gerr"></p><button class="r" id="bkb">Kirim pemesanan</button></form>`:'<p style="margin:0">Semua penginapan sudah penuh. Silakan hubungi panitia.</p>'}`}
-async function gSubmit(e){e.preventDefault();if(G.busy)return;const er=$("#bkx"),b=$("#bkb"),v=i=>$("#"+i).value.trim(),x=G.lod.find(l=>l.id===v("bkl")),n=Number(v("bkn"));er.textContent="";
- if(!x){er.textContent="Pilih penginapan.";return}if(!v("bkk")||!v("bkp")||!v("bkt")){er.textContent="Semua kolom wajib diisi.";return}
+    <div class="gchips"><span>${x.kapasitas} orang</span><span>${String(x.jarak).replace(".",",")} km ke venue</span><span class="${cls}">${s?"Sisa "+s+" orang":"Penuh"}</span></div>
+    ${x.ket?`<p class="gtx gket">${esc(x.ket)}</p>`:""}
+    <button class="r" onclick="gOpen(${n})">${s?"Lihat foto &amp; pesan":"Lihat foto (sudah penuh)"}</button></div></article>`}).join("")}</div>`:'<section class="card"><p style="margin:0">Daftar penginapan belum tersedia.</p></section>'}
+  ${p?`<div class="gsh"><h2>Proposal kegiatan</h2></div><section class="card gprop" id="gprop"><div class="gic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v5M9.5 14.5 12 17l2.5-2.5"/></svg></div><div class="gt"><h3>${esc(p.name)}</h3><p class="mut" style="margin:0">Diperbarui ${fdate(p.at)}</p></div>${p.link?`<a class="gbtn" href="${esc(gDirect(p.link))}" target="_blank" rel="noopener">Unduh proposal</a>`:'<button class="r" id="gdl" onclick="gDownload()">Unduh proposal</button>'}</section>`:""}
+  ${i.kontak||wa?`<div class="gsh"><h2>Hubungi panitia</h2></div><section class="card" id="gkontak">${i.kontak?`<div class="gtx">${esc(i.kontak)}</div>`:""}${wa?`<p style="margin:${i.kontak?"14px":"0"} 0 0"><a class="gwa" href="${wa}" target="_blank" rel="noopener">Chat WhatsApp ${esc(i.wa)}</a></p>`:""}</section>`:""}
+ </div>
+ <footer class="gfoot">${esc(i.name)}${i.org?" · "+esc(i.org):""}</footer>`}
+
+/* ---------- Popup pemesanan: foto → pesan → formulir ---------- */
+function gOpen(n){if(!G.lod[n])return;G.m={n,ph:0,step:1,pesan:"",f:{}};const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)gClose()};document.body.style.overflow="hidden";gMDraw()}
+function gClose(){if(G.busy)return;const m=$("#cmodal");m.style.display="none";m.className="";m.onclick=null;m.innerHTML="";document.body.style.overflow="";G.m=null}
+function gZoomClose(){gClose()}
+function gPh(d){const M=G.m;if(!M)return;const f=G.lod[M.n].foto||[];if(f.length)M.ph=(M.ph+d+f.length)%f.length;gMDraw()}
+function gSave3(){const M=G.m;["bkk","bkp","bkt","bkn"].forEach(k=>{const e=$("#"+k);if(e)M.f[k]=e.value})}
+function gStep(k){const M=G.m;if(!M||G.busy)return;
+ if(k===2&&!gSisa(G.lod[M.n]))return;
+ if(M.step===2){const t=$("#gpe");if(t)M.pesan=t.value.trim();if(k===3&&!M.pesan){$("#gpx").textContent="Ketik pesan singkat untuk panitia dulu (boleh sekadar salam).";t.focus();return}}
+ if(M.step===3)gSave3();
+ M.step=k;gMDraw();const d=$(".gdb");if(d)d.scrollTop=0;
+ setTimeout(()=>{const f=$(k===2?"#gpe":k===3?"#bkk":".gact .r");if(f)f.focus()},40)}
+function gMDraw(){const M=G.m,x=M&&G.lod[M.n],m=$("#cmodal");if(!x){gClose();return}
+ const f=x.foto||[],s=gSisa(x),ph=f.length?((M.ph%f.length)+f.length)%f.length:0,st=["Lihat","Pesan","Formulir"],
+ bar=M.step<4?`<ol class="gsteps" aria-label="Langkah pemesanan">${st.map((t,k)=>`<li class="${k+1===M.step?"on":k+1<M.step?"done":""}"><i>${k+1}</i>${t}</li>`).join("")}</ol>`:"";
+ let body="";
+ if(M.step===1)body=`<div class="gph">${f.length?`<img src="${esc(f[ph])}" alt="Foto ${esc(x.nama)} ${ph+1}" onerror="this.style.visibility='hidden'">${f.length>1?`<button class="gpv" onclick="gPh(-1)" aria-label="Foto sebelumnya">‹</button><button class="gpn" onclick="gPh(1)" aria-label="Foto berikutnya">›</button><span class="gphc">${ph+1} / ${f.length}</span>`:""}`:'<div class="gnone">Belum ada foto</div>'}</div>
+  ${f.length>1?`<div class="gth2">${f.map((u,k)=>`<button class="${k===ph?"on":""}" onclick="G.m.ph=${k};gMDraw()" aria-label="Foto ${k+1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join("")}</div>`:'<div style="height:10px"></div>'}
+  <div class="gchips"><span>${x.kapasitas} orang</span><span>${String(x.jarak).replace(".",",")} km ke venue</span><span class="${!s?"full":s<=5?"low":"ok"}">${s?"Sisa "+s+" orang":"Penuh"}</span></div>
+  <div class="gprice">${esc(gPrice(x))}</div>${x.alamat?`<p class="mut">${esc(x.alamat)}</p>`:""}${x.ket?`<p class="gtx">${esc(x.ket)}</p>`:""}
+  <div class="gact"><button class="g" onclick="gClose()">Tutup</button><button class="r" ${s?"":"disabled"} onclick="gStep(2)">${s?"Oke, lanjut pesan":"Sudah penuh"}</button></div>`;
+ else if(M.step===2)body=`<p>Anda memilih <b>${esc(x.nama)}</b>. Tulis pesan untuk panitia, misalnya jam kedatangan, kebutuhan khusus, atau pertanyaan.</p>
+  <label for="gpe">Pesan untuk panitia</label><textarea id="gpe" maxlength="500" placeholder="Contoh: Assalamualaikum panitia, kami rombongan 20 orang tiba Jumat sore.">${esc(M.pesan)}</textarea>
+  <p id="gpx" role="alert" class="gerr"></p>
+  <div class="gact"><button class="g" onclick="gStep(1)">Kembali</button><button class="r" onclick="gStep(3)">Lanjut ke formulir</button></div>`;
+ else if(M.step===3){const v=k=>esc(M.f[k]||"");body=`<form onsubmit="gSubmit(event)"><p class="gnote"><b>${esc(x.nama)}</b> · ${esc(gPrice(x))} · sisa ${s} orang<br>Pesan Anda: ${esc(M.pesan)}</p>
+  <label for="bkk">Nama kontingen</label><input id="bkk" required maxlength="100" autocomplete="organization" value="${v("bkk")}">
+  <label for="bkp">Penanggung jawab</label><input id="bkp" required maxlength="100" autocomplete="name" value="${v("bkp")}">
+  <label for="bkt">Ketua kontingen</label><input id="bkt" required maxlength="100" value="${v("bkt")}">
+  <label for="bkn">Jumlah peserta</label><input id="bkn" type="number" inputmode="numeric" min="1" max="${Math.min(1000,s)}" step="1" required value="${v("bkn")}">
+  <p id="bkx" role="alert" class="gerr"></p>
+  <div class="gact"><button type="button" class="g" onclick="gStep(2)">Kembali</button><button class="r" id="bkb">Kirim pemesanan</button></div></form>`}
+ else{const wa=gWa(G.info.wa),msg=`Halo panitia, kami sudah memesan penginapan.\nKode: ${M.kode}\nKontingen: ${M.sent.k}\nPenginapan: ${x.nama}\nJumlah peserta: ${M.sent.n}\nPesan: ${M.pesan}`;
+  body=`<p style="text-align:center;margin-top:8px">Pemesanan terkirim. Kode pemesanan Anda:</p><p style="text-align:center"><b class="gcode">${M.kode}</b></p><p>${esc(x.nama)} · ${M.sent.n} orang. Statusnya menunggu konfirmasi panitia. Simpan atau foto kode ini.</p>
+  <div class="gact">${wa?`<a class="gwa" style="flex:1;justify-content:center" href="${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Konfirmasi lewat WhatsApp</a>`:""}<button class="g" onclick="gClose()">Selesai</button></div>`}
+ m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">${M.step===4?"Pemesanan terkirim":esc(x.nama)}</b><button class="gx" onclick="gClose()" aria-label="Tutup">×</button></div>${bar}<div class="gdb">${body}</div></div>`}
+async function gSubmit(e){e.preventDefault();const M=G.m;if(G.busy||!M)return;const x=G.lod[M.n],er=$("#bkx"),b=$("#bkb"),v=i=>$("#"+i).value.trim(),n=Number(v("bkn"));er.textContent="";gSave3();
+ if(!x){er.textContent="Penginapan tidak ditemukan.";return}if(!v("bkk")||!v("bkp")||!v("bkt")){er.textContent="Semua kolom wajib diisi.";return}
  if(!Number.isInteger(n)||n<1||n>1000){er.textContent="Jumlah peserta harus angka 1–1000.";return}
  if(n>gSisa(x)){er.textContent=`Sisa tempat di ${x.nama} hanya ${gSisa(x)} orang. Kurangi jumlah, atau bagi ke penginapan lain dengan pemesanan terpisah.`;return}
  G.busy=true;b.disabled=true;b.textContent="Mengirim…";
- try{const ref=CF.fs.collection(GBOOK).doc();await ref.set({ev:G.info.ev,lodgingId:x.id,lodging:x.nama,kontingen:v("bkk"),pj:v("bkp"),ketua:v("bkt"),jumlah:n,status:"baru",at:firebase.firestore.FieldValue.serverTimestamp()});
-  const kode=ref.id.slice(0,6).toUpperCase(),wa=gWa(G.info.wa),msg=`Halo panitia, kami sudah memesan penginapan.\nKode: ${kode}\nKontingen: ${v("bkk")}\nPenginapan: ${x.nama}\nJumlah peserta: ${n}`;
-  $("#gform").innerHTML=`<h3>Pemesanan terkirim</h3><p>Kode pemesanan Anda: <b class="gcode">${kode}</b></p><p>${esc(x.nama)} · ${n} orang. Statusnya menunggu konfirmasi panitia. Simpan atau foto kode ini.</p>${wa?`<p><a href="${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Konfirmasi lewat WhatsApp panitia</a></p>`:""}<button class="g" onclick="G.sel='';gFormDraw()">Buat pemesanan lain</button>`}
- catch(x2){er.textContent=x2.code==="permission-denied"?"Pemesanan ditolak. Hubungi panitia.":fbErr(x2);b.disabled=false;b.textContent="Kirim pemesanan"}
- G.busy=false}
+ const dt={ev:G.info.ev,lodgingId:x.id,lodging:x.nama,kontingen:v("bkk"),pj:v("bkp"),ketua:v("bkt"),jumlah:n,status:"baru",at:firebase.firestore.FieldValue.serverTimestamp()};
+ try{const ref=CF.fs.collection(GBOOK).doc();
+  try{await ref.set(M.pesan?Object.assign({pesan:M.pesan},dt):dt)}catch(e1){if(e1.code==="permission-denied"&&M.pesan)await ref.set(dt);else throw e1}
+  M.kode=ref.id.slice(0,6).toUpperCase();M.sent={k:dt.kontingen,n};M.step=4;G.busy=false;gMDraw()}
+ catch(x2){er.textContent=x2.code==="permission-denied"?"Pemesanan ditolak. Hubungi panitia.":fbErr(x2);b.disabled=false;b.textContent="Kirim pemesanan";G.busy=false}}
+document.addEventListener("keydown",e=>{const M=G.m;if(!M||!document.body.classList.contains("guest"))return;if(e.key==="Escape")gClose();else if(M.step===1&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))gPh(e.key==="ArrowLeft"?-1:1)});
 async function gDownload(){const p=G.info.proposal,b=$("#gdl");b.disabled=true;b.textContent="Menyiapkan…";
  try{const col=CF.fs.doc(GPUB).collection("files"),parts=await Promise.all(Array.from({length:p.parts},(_,i)=>col.doc(p.ver+"_"+i).get()));
   if(parts.some(x=>!x.exists))throw new Error("Berkas baru saja diperbarui. Muat ulang halaman.");
@@ -1422,7 +1481,7 @@ async function bookingsPage(){const H="Pesanan Penginapan";if(!gNeed(H))return;$
  const sum=s=>BK.filter(b=>b.status===s).reduce((a,b)=>a+b.jumlah,0);
  $("#app").innerHTML=`<h2>${H}</h2><div class="grid"><div class="card stat"><b>${BK.length}</b><span>Total pesanan</span></div><div class="card stat"><b>${sum("baru")}</b><span>Peserta menunggu</span></div><div class="card stat"><b>${sum("ok")}</b><span>Peserta dikonfirmasi</span></div></div>
  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="g" onclick="bookingsPage()">Muat ulang</button>${BK.length?'<button class="g" onclick="bkXls()">Unduh Excel</button>':""}</p>
- <div class="card">${BK.length?`<table><tr><th>Kode</th><th>Kontingen</th><th>Penanggung jawab</th><th>Ketua kontingen</th><th>Penginapan</th><th>Peserta</th><th>Status</th><th></th></tr>${BK.map((b,i)=>`<tr><td><b>${esc(b.id.slice(0,6).toUpperCase())}</b><br><span class="mut">${bkTime(b.at)}</span></td><td>${esc(b.kontingen)}</td><td>${esc(b.pj)}</td><td>${esc(b.ketua)}</td><td>${esc(b.lodging)}</td><td>${b.jumlah}</td><td><span class="tag">${BST[b.status]||""}</span></td><td>${b.status!=="ok"?`<button class="r" onclick="bkSet(${i},'ok')">Konfirmasi</button> `:""}${b.status!=="batal"?`<button class="g" onclick="bkSet(${i},'batal')">Tolak</button> `:""}<button class="g" onclick="bkSet(${i},null)">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada pesanan masuk.</div>'}</div>
+ <div class="card">${BK.length?`<table><tr><th>Kode</th><th>Kontingen</th><th>Penanggung jawab</th><th>Ketua kontingen</th><th>Penginapan</th><th>Peserta</th><th>Status</th><th></th></tr>${BK.map((b,i)=>`<tr><td><b>${esc(b.id.slice(0,6).toUpperCase())}</b><br><span class="mut">${bkTime(b.at)}</span></td><td>${esc(b.kontingen)}</td><td>${esc(b.pj)}</td><td>${esc(b.ketua)}</td><td>${esc(b.lodging)}${b.pesan?`<br><span class="mut">Pesan: ${esc(b.pesan)}</span>`:""}</td><td>${b.jumlah}</td><td><span class="tag">${BST[b.status]||""}</span></td><td>${b.status!=="ok"?`<button class="r" onclick="bkSet(${i},'ok')">Konfirmasi</button> `:""}${b.status!=="batal"?`<button class="g" onclick="bkSet(${i},'batal')">Tolak</button> `:""}<button class="g" onclick="bkSet(${i},null)">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada pesanan masuk.</div>'}</div>
  <p class="mut">Sisa tempat di halaman tamu berkurang setelah pesanan dikonfirmasi.</p>`}
 async function bkSet(i,st){const b=BK[i];if(st!=="ok"&&!confirm((st?"Tolak":"Hapus")+" pesanan "+b.kontingen+"?"))return;
  try{await CF.fs.runTransaction(async tx=>{const br=CF.fs.collection(GBOOK).doc(b.id),lr=CF.fs.collection(GLOD).doc(b.lodgingId),bs=await tx.get(br),ls=await tx.get(lr);if(!bs.exists)return;
@@ -1432,7 +1491,7 @@ async function bkSet(i,st){const b=BK[i];if(st!=="ok"&&!confirm((st?"Tolak":"Hap
    if(st)tx.update(br,{status:st});else tx.delete(br)});bookingsPage()}
  catch(x){alert(x.code?gErr(x):x.message)}}
 function bkXls(){const td=v=>`<td style="mso-number-format:'\\@'">${esc(v)}</td>`;
- const h=`<html><head><meta charset="utf-8"></head><body><h3>Pesanan Penginapan - ${esc(ev().name)}</h3><table border="1"><tr><th>Kode</th><th>Waktu</th><th>Kontingen</th><th>Penanggung jawab</th><th>Ketua kontingen</th><th>Penginapan</th><th>Peserta</th><th>Status</th></tr>${BK.map(b=>`<tr>${td(b.id.slice(0,6).toUpperCase())}${td(bkTime(b.at))}${td(b.kontingen)}${td(b.pj)}${td(b.ketua)}${td(b.lodging)}<td>${Number(b.jumlah)}</td>${td(BST[b.status])}</tr>`).join("")}</table></body></html>`;
+ const h=`<html><head><meta charset="utf-8"></head><body><h3>Pesanan Penginapan - ${esc(ev().name)}</h3><table border="1"><tr><th>Kode</th><th>Waktu</th><th>Kontingen</th><th>Penanggung jawab</th><th>Ketua kontingen</th><th>Penginapan</th><th>Pesan</th><th>Peserta</th><th>Status</th></tr>${BK.map(b=>`<tr>${td(b.id.slice(0,6).toUpperCase())}${td(bkTime(b.at))}${td(b.kontingen)}${td(b.pj)}${td(b.ketua)}${td(b.lodging)}${td(b.pesan||"")}<td>${Number(b.jumlah)}</td>${td(BST[b.status])}</tr>`).join("")}</table></body></html>`;
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+h],{type:"application/vnd.ms-excel;charset=utf-8"}));a.download="Pesanan-penginapan.xls";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 IC.tamu='<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>';IC.guestpage='<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>';IC.lodging='<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>';IC.bookings='<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4"/><path d="m9 14 2 2 4-4"/>';
 
