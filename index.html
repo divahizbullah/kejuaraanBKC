@@ -589,8 +589,8 @@ function rmSig(k){if(!confirm("Hapus gambar ini dari aplikasi? File di Google Dr
 
 /* ===== Google Drive via Google Apps Script (link App + link folder per menu) ===== */
 IC.design='<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h2a4 4 0 0 0 4-4 10 10 0 0 0-10-11z"/>';SH.design="Desain";
-const DRV=()=>(db.drive=db.drive||{app:"",key:"",arsip:"",proposal:"",desain:"",log:[]});
-const DRV_F=[["arsip","Folder Arsip","surat menyurat, daftar hadir, notulen, tanda tangan"],["proposal","Folder Proposal","proposal kegiatan"],["desain","Folder Desain","poster, banner, jersey, sertifikat, dan sejenisnya"]];
+const DRV=()=>(db.drive=db.drive||{app:"",key:"",arsip:"",proposal:"",desain:"",penginapan:"",log:[]});
+const DRV_F=[["arsip","Folder Arsip","surat menyurat, daftar hadir, notulen, tanda tangan"],["proposal","Folder Proposal","proposal kegiatan"],["desain","Folder Desain","poster, banner, jersey, sertifikat, dan sejenisnya"],["penginapan","Folder Penginapan","foto penginapan untuk Halaman Tamu"]];
 const dfId=u=>{u=String(u||"").trim();const m=u.match(/\/folders\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/);return m?m[1]:(/^[\w-]{20,}$/.test(u)?u:"")};
 const dfUrl=k=>{const i=dfId(DRV()[k]);return i?"https://drive.google.com/drive/folders/"+i:""};
 const dfLabel=k=>(DRV_F.find(x=>x[0]===k)||[0,k])[1].replace("Folder ","");
@@ -669,7 +669,7 @@ function drivePage(){const d=DRV(),lg=d.log||[],
  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="g" onclick="drvTest()">Tes koneksi</button><span id="dtest" class="mut"></span></div></div>
  <div class="card"><b>Link folder per menu</b><p class="mut" style="margin:4px 0 4px">Buka folder di Google Drive, salin link dari address bar, lalu tempel di sini.</p>
  ${DRV_F.map(([k,t,s])=>`<label for="df_${k}">${t} <span class="mut">— ${s}</span></label><div style="display:flex;gap:8px"><input id="df_${k}" value="${esc(d[k]||"")}" placeholder="https://drive.google.com/drive/folders/..." onchange="drvSet('${k}',this.value.trim())">${dfUrl(k)?`<button class="g" onclick="window.open('${dfUrl(k)}','_blank','noopener')">Buka</button>`:""}</div><div style="font-size:13px;margin-top:2px">${stt(k)}</div>`).join("")}
- <p class="mut" style="margin:12px 0 0">Penggunaan: <b>Arsip</b> untuk Buat Surat, daftar hadir, notulen, dan tanda tangan (tombol “Simpan ke Drive” di jendela cetak). <b>Proposal</b> untuk menu Proposal. <b>Desain</b> untuk menu Desain.</p></div>
+ <p class="mut" style="margin:12px 0 0">Penggunaan: <b>Arsip</b> untuk Buat Surat, daftar hadir, notulen, dan tanda tangan (tombol “Simpan ke Drive” di jendela cetak). <b>Proposal</b> untuk menu Proposal. <b>Desain</b> untuk menu Desain. <b>Penginapan</b> untuk foto penginapan yang tampil di Halaman Tamu (otomatis dibuka untuk siapa saja yang memiliki link).</p></div>
  <div class="card"><b>Unggah berkas manual</b><p class="mut" style="margin:4px 0 8px">Misalnya PDF surat bertanda tangan hasil pindai. Maks. 15 MB.</p><div class="row"><div><label for="dmk">Folder tujuan</label><select id="dmk">${DRV_F.map(([k])=>`<option value="${k}">${dfLabel(k)}</option>`).join("")}</select></div><div><label for="dmf">Berkas</label><input id="dmf" type="file" onchange="drvUp(this)"></div></div><p id="dmst" class="mut" style="margin:8px 0 0"></p></div>
  <div class="card"><b>Riwayat unggahan</b>${lg.length?`<div class="tw"><table><tr><th>Berkas</th><th>Folder</th><th>Tanggal</th></tr>${lg.map(x=>`<tr><td>${/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}</td><td>${esc(dfLabel(x.k))}</td><td>${esc(fdate(x.at))}</td></tr>`).join("")}</table></div>`:'<div class="empty">Belum ada unggahan.</div>'}</div>
  <div class="card"><b>Kode Apps Script</b><p class="mut" style="margin:4px 0 8px">Buat sekali saja. Satu script melayani ketiga folder.</p>
@@ -1385,12 +1385,24 @@ function lodgingDraw(){const x=LG.list.find(l=>l.id===LG.id)||{};if(!x.id)LG.id=
    <div><label for="ls">Harga per</label><select id="ls">${["orang / malam","kamar / malam","unit / malam","paket"].map(s=>`<option ${x.satuan===s?"selected":""}>${s}</option>`).join("")}</select></div>
    ${f("lj","Jarak ke venue (km)",x.jarak,'type="number" min="0" step="0.1"')}</div>
   <label for="lt">Keterangan / fasilitas (opsional)</label><textarea id="lt" style="min-height:80px">${esc(x.ket||"")}</textarea>
-  <label for="lf">Foto (maks. 4)</label><input id="lf" type="file" accept="image/*" multiple onchange="lodPhotos(this)"><div id="lprev" class="lprev"></div>
+  <label for="lf">Foto (maks. 4) <span class="mut">— disimpan di Google Drive</span></label>${driveOK("penginapan")?"":'<div class="note warn">Link App atau link folder Penginapan belum diatur. <a href="#drive">Atur di Pengaturan › Google Drive</a>.</div>'}<input id="lf" type="file" accept="image/*" multiple onchange="lodPhotos(this)"><div id="lprev" class="lprev"></div>
   <p style="display:flex;gap:8px;margin:14px 0 0"><button class="r" id="lsv" onclick="lodSave()">${LG.id?"Simpan perubahan":"Simpan penginapan"}</button>${LG.id?'<button class="g" onclick="lodEdit(null)">Batal</button>':""}</p></div>
  <div class="card">${LG.list.length?`<table><tr><th>Foto</th><th>Nama</th><th>Kapasitas</th><th>Harga</th><th>Jarak</th><th></th></tr>${LG.list.map((l,i)=>`<tr><td>${l.foto&&l.foto[0]?`<img class="lthumb" src="${esc(l.foto[0])}" alt="">`:"-"}</td><td><b>${esc(l.nama)}</b>${l.alamat?`<br><span class="mut">${esc(l.alamat)}</span>`:""}</td><td>${l.kapasitas} orang<br><span class="mut">terisi ${l.terisi||0}</span></td><td>${esc(gPrice(l))}</td><td>${String(l.jarak).replace(".",",")} km</td><td><button class="g" onclick="lodEdit(${i})">Edit</button> <button class="g" onclick="lodDel(${i})">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada penginapan untuk kejuaraan ini.</div>'}</div>
  <p class="mut">Penginapan tampil di halaman tamu setelah kejuaraan ini diterbitkan di menu <a href="#guestpage">Halaman Tamu</a>.</p>`;lodPrev()}
 function lodPrev(){$("#lprev").innerHTML=LG.photos.map((u,i)=>`<figure><img src="${esc(u)}" alt="Foto ${i+1}"><button class="g" onclick="LG.photos.splice(${i},1);lodPrev()">Hapus</button></figure>`).join("")}
-async function lodPhotos(inp){const files=[...inp.files];inp.value="";for(const f of files){if(LG.photos.length>=4){alert("Maksimal 4 foto per penginapan.");break}try{LG.photos.push(await gImg(f,1100,200000))}catch(x){alert(x.message)}}lodPrev()}
+async function lodPhotos(inp){const files=[...inp.files];inp.value="";
+ if(!driveOK("penginapan")){if(confirm("Link App atau link folder Penginapan belum diatur. Buka Pengaturan › Google Drive sekarang?"))location.hash="drive";return}
+ const st=$("#lprev");let warn=false;
+ for(const f of files){if(LG.photos.length>=4){alert("Maksimal 4 foto per penginapan.");break}
+  try{st.insertAdjacentHTML("beforeend",'<p class="mut" id="lupl">Mengunggah '+esc(f.name)+" ke Google Drive…</p>");
+   const jpg=await gImg(f,1600,900000),blob=await(await fetch(jpg)).blob(),nm="Penginapan - "+(($("#ln")&&$("#ln").value.trim())||"foto")+" - "+Date.now()+".jpg",
+    r=await driveSend("penginapan",{name:nm,mime:"image/jpeg",data:await blobB64(blob),share:true});
+   drvLog("penginapan",r);if(r.shared===false)warn=true;
+   LG.photos.push("https://drive.google.com/thumbnail?id="+r.id+"&sz=w1400")}
+  catch(x){alert(x.code||!/^Gagal|^Tidak|^Link|^Apps/.test(x.message)?x.message:driveErr(x))}
+  const u=$("#lupl");if(u)u.remove()}
+ if(warn)alert("Foto tersimpan, tetapi Google tidak mengizinkan link publik (kebijakan akun). Foto mungkin tidak tampil bagi tamu.");
+ lodPrev()}
 function lodEdit(i){LG.id=i===null?null:LG.list[i].id;lodgingDraw();window.scrollTo(0,0)}
 async function lodSave(){const v=i=>$("#"+i).value.trim(),k=Number(v("lk")),h=Number(v("lh")),j=Number(v("lj")),b=$("#lsv");
  if(!v("ln")){alert("Nama penginapan wajib diisi.");return}if(!Number.isInteger(k)||k<1){alert("Isi kapasitas (jumlah orang).");return}
