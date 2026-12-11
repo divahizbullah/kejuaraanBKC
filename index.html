@@ -1002,12 +1002,12 @@ function propWordHtml(){const p=propOf(),d=propDoc(false);
  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(p.judul)}</title><style>@page{size:21cm 29.7cm;margin:2.5cm}${PCSS}</style></head><body><div class="pdoc">${d.cover?d.cover+'<br clear="all" style="page-break-before:always">':""}${d.main}</div></body></html>`}
 const propFile=x=>"Proposal - "+(ev().name||"kegiatan").replace(/[\\/:*?"<>|]+/g,"").trim()+(x||"");
 function propDownload(){const b=new Blob(["\ufeff"+propWordHtml()],{type:"application/msword;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=propFile(".doc");document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
-async function upDriveBlob(k,name,blob){return driveSend(k,{name,mime:blob.type||"application/octet-stream",data:await blobB64(blob)})}
+async function upDriveBlob(k,name,blob){return driveSend(k,{name,mime:blob.type||"application/octet-stream",data:await blobB64(blob),share:k==="proposal"})}
 const driveErr=x=>"Gagal mengunggah ke Google Drive: "+x.message+". Periksa Pengaturan › Google Drive (link App, link folder, dan akses Web App)."
 function propNeedDrive(){if(driveOK("proposal"))return true;if(confirm("Link App atau link folder Proposal belum diatur. Buka pengaturan Google Drive sekarang? Proposal Anda tetap tersimpan di aplikasi."))location.hash="drive";return false}
-function propLog(r,kind){const p=propOf();p.files.unshift({name:r.name,link:r.webViewLink||"",at:today(),kind});save();propPage()}
+function propLog(r,kind){const p=propOf();p.files.unshift({name:r.name,link:r.webViewLink||"",at:today(),kind,shared:r.shared});save();if(r.shared===false)alert("Berkas tersimpan, tetapi Google tidak mengizinkan link publik (kebijakan akun). Tamu mungkin tidak bisa mengunduhnya dari Halaman Tamu.");propPage()}
 async function propDrive(){if(!propNeedDrive())return;const p=propOf(),pdf=p.fmt==="pdf",st=$("#pst");st.textContent="Mengunggah ke Google Drive…";
- try{const h=propWordHtml(),r=pdf?await driveSend("proposal",{name:propFile(),html:h}):await upDriveBlob("proposal",propFile(".doc"),new Blob(["\ufeff"+h],{type:"application/msword"}));
+ try{const h=propWordHtml(),r=pdf?await driveSend("proposal",{name:propFile(),html:h,share:true}):await upDriveBlob("proposal",propFile(".doc"),new Blob(["\ufeff"+h],{type:"application/msword"}));
   drvLog("proposal",r);propLog(r,pdf?"PDF":"Word (.doc)")}catch(x){st.textContent="";alert(driveErr(x))}}
 async function propUpFile(inp){const f=inp.files[0];if(!f)return;if(f.size>15*1024*1024){alert("Ukuran file maksimal 15 MB.");inp.value="";return}
  if(!propNeedDrive()){inp.value="";return}$("#pst").textContent="Mengunggah "+f.name+"…";
@@ -1352,12 +1352,11 @@ async function guestAdmin(){const H="Halaman Tamu";if(!gNeed(H))return;const e=e
   ${d.banner?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gfotox">Hapus foto sampul yang sekarang</label>`:""}
   <p style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0"><button class="r" id="gpb" onclick="guestPublish()">Terbitkan</button><button class="g" onclick="guestShow(true)">Lihat halaman tamu</button></p></div>
  <div class="card"><b>Proposal untuk diunduh kontingen</b><p style="margin:6px 0 10px">${p?`Sekarang: <b>${esc(p.name)}</b> (${fdate(p.at)})${p.link&&gDrive(p.link)?` · <a href="${esc(gDrive(p.link))}" target="_blank" rel="noopener">Buka</a>`:""}`:"Belum ada proposal yang dibagikan."}</p>
-  ${!i||!same?'<p class="mut" style="margin:0">Terbitkan halaman acara di atas terlebih dahulu.</p>':`<ol style="margin:0 0 10px;padding-left:20px"><li>Unggah file proposal ke <a href="https://drive.google.com" target="_blank" rel="noopener">Google Drive</a>.</li><li>Klik kanan file › Bagikan › Akses umum: <b>Siapa saja yang memiliki link</b> (Pelihat).</li><li>Salin link, lalu tempel di bawah ini.</li></ol>
-  ${G.files.length?`<label for="gph">Atau pilih dari riwayat unggahan menu Proposal</label><select id="gph" onchange="gPropPick(this.value)"><option value="">Pilih berkas</option>${G.files.map((f,k)=>`<option value="${k}">${esc(f.name)} (${esc(f.kind)}, ${fdate(f.at)})</option>`).join("")}</select>`:""}
-  <label for="gpl">Link file Google Drive</label><input id="gpl" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/…" value="${esc((p&&p.link)||"")}">
-  <label for="gpn">Nama proposal yang tampil</label><input id="gpn" maxlength="100" value="${esc((p&&p.link&&p.name)||"Proposal "+e.name)}">
+  ${!i||!same?'<p class="mut" style="margin:0">Terbitkan halaman acara di atas terlebih dahulu.</p>':G.files.length?`<p class="mut" style="margin:0 0 10px">Daftar berkas diambil otomatis dari menu <a href="#proposal">Proposal</a> di Kesekretariatan. Tidak perlu mengatur Google Drive atau menempel link lagi.</p>
+  <label for="gph">Pilih berkas proposal</label><select id="gph" onchange="gPropPick(this.value)">${G.files.map((f,k)=>`<option value="${k}" ${p&&p.link&&gDrive(p.link)===gDrive(f.link)?"selected":""}>${esc(f.name)} (${esc(f.kind)}, ${fdate(f.at)})${f.shared===false?" - belum publik":""}</option>`).join("")}</select>
+  <label for="gpn">Nama proposal yang tampil</label><input id="gpn" maxlength="100" value="${esc(p&&p.link?p.name:G.files[0].name.replace(/\.[a-z0-9]{2,5}$/i,""))}">
   <p style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0"><button class="r" onclick="gPropSave()">Bagikan proposal</button>${p?'<button class="g" onclick="gPropRemove()">Berhenti membagikan</button>':""}</p>
-  <p class="mut" style="margin:10px 0 0">Siapa pun yang membuka aplikasi bisa mengunduh berkas ini. Periksa dulu rincian anggaran dan data pribadi di dalamnya.</p>`}</div>`}
+  <p class="mut" style="margin:10px 0 0">Siapa pun yang membuka halaman tamu bisa mengunduh berkas ini. Periksa dulu rincian anggaran dan data pribadi di dalamnya. Berkas yang diunggah dari menu Proposal otomatis dibuka untuk siapa saja yang memiliki link; berkas lama yang bertanda "belum publik" sebaiknya diunggah ulang.</p>`:`<p class="mut" style="margin:0">Belum ada berkas di menu <a href="#proposal">Proposal</a>. Susun atau unggah proposal di sana (tombol Unggah ke Google Drive), lalu kembali ke sini untuk membagikannya ke tamu.</p>`}</div>`}
 async function guestPublish(){const e=ev(),b=$("#gpb"),old=G.cur,same=old&&old.ev===e.id,v=i=>$("#"+i).value.trim();
  if(!v("gd")){alert("Isi penjelasan acara.");return}b.disabled=true;b.textContent="Menerbitkan…";
  try{const f=$("#gfoto").files[0];let banner=same?old.banner||"":"";if($("#gfotox")&&$("#gfotox").checked)banner="";if(f)banner=await gImg(f,1400,350000);
@@ -1366,9 +1365,10 @@ async function guestPublish(){const e=ev(),b=$("#gpb"),old=G.cur,same=old&&old.e
   if(old&&!same&&old.proposal)await gPropClean(old.proposal);fbNote("Halaman tamu diterbitkan");guestAdmin()}
  catch(x){alert(x.code?gErr(x):x.message);b.disabled=false;b.textContent="Terbitkan"}}
 async function gPropClean(p){if(!p||!p.parts)return;try{const col=CF.fs.doc(GPUB).collection("files");for(let i=0;i<p.parts;i++)await col.doc(p.ver+"_"+i).delete()}catch(e){console.warn(e)}}
-function gPropPick(k){const f=G.files[k];if(!f)return;$("#gpl").value=f.link;$("#gpn").value=f.name}
-async function gPropSave(){const link=gDrive($("#gpl").value),name=$("#gpn").value.trim()||"Proposal kegiatan",old=G.cur&&G.cur.proposal;
- if(!link){alert("Tempel link file dari Google Drive (bukan link folder).");return}
+function gPropPick(k){const f=G.files[k];if(!f)return;$("#gpn").value=f.name.replace(/\.[a-z0-9]{2,5}$/i,"")}
+async function gPropSave(){const f=G.files[+($("#gph")||{}).value],link=f&&gDrive(f.link),name=$("#gpn").value.trim()||"Proposal kegiatan",old=G.cur&&G.cur.proposal;
+ if(!link){alert("Pilih berkas proposal dari daftar dulu.");return}
+ if(f.shared===false&&!confirm("Berkas ini belum publik, tamu mungkin tidak bisa mengunduhnya. Tetap bagikan?"))return
  try{await CF.fs.doc(GPUB).update({proposal:{name,link,at:today()}});await gPropClean(old);fbNote("Proposal dibagikan");guestAdmin()}catch(x){alert(gErr(x))}}
 async function gPropRemove(){if(!confirm("Berhenti membagikan proposal?"))return;try{const p=G.cur.proposal;await CF.fs.doc(GPUB).update({proposal:null});await gPropClean(p);guestAdmin()}catch(x){alert(gErr(x))}}
 
