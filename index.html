@@ -242,6 +242,8 @@ button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:1
 .gprice{font:800 28px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:12px 0 8px}
 .gnote{background:#f2f4f7;border-radius:12px;padding:10px 12px;font-size:14px;color:#3a4558;white-space:pre-line;overflow-wrap:anywhere;margin:0 0 6px}
 .gact{display:flex;gap:10px;margin-top:16px}.gact button{flex:1}
+.gmine{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}.gmine:first-of-type{border-top:0}.gmine>div{flex:1;min-width:200px}
+.gstep{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}.gstep>b{display:block;margin-bottom:4px}.gstep .gnote{margin:8px 0}.gok{color:var(--ok);font-weight:600}.gtotal{background:#fff7e6;border:1px solid #f3dca6;border-radius:12px;padding:10px 12px;margin-top:12px}
 @keyframes gfade{from{opacity:0}}@keyframes gpop{from{transform:translateY(14px) scale(.97);opacity:0}}@keyframes gsheet{from{transform:translateY(48px);opacity:0}}
 @media(max-width:700px){.gbi{padding-top:8px;padding-bottom:8px}.gnav{order:3;flex:0 0 100%;margin:0 -6px}.gcta button,.gcta .gbtn{flex:1;text-align:center}.gfacts{grid-template-columns:1fr 1fr}.gfacts>div:first-child{grid-column:1/-1}#guest section.card{padding:16px}}
 @media(max-width:600px){#cmodal.gm{align-items:flex-end;padding:0}.gdlg{border-radius:22px 22px 0 0;max-width:none;max-height:94vh;animation:gsheet .25s ease}.gdh b{font-size:24px}.gdb{padding-bottom:calc(20px + env(safe-area-inset-bottom))}.gsteps{padding-left:16px;padding-right:16px}}
@@ -1109,9 +1111,14 @@ service cloud.firestore {
     }
     // Pesanan: tamu hanya bisa mengirim, hanya panitia yang bisa membaca
     match /eams_bookings/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['ev','lodgingId','lodging','kontingen','pj','ketua','jumlah','status','at','pesan'])
+      allow create: if request.resource.data.keys().hasOnly(['ev','lodgingId','lodging','kontingen','pj','ketua','jumlah','status','at','pesan','jenis','hp','orang','malam','total'])
         && request.resource.data.keys().hasAll(['ev','lodgingId','lodging','kontingen','pj','ketua','jumlah','status','at'])
         && (!('pesan' in request.resource.data) || (request.resource.data.pesan is string && request.resource.data.pesan.size() <= 500))
+        && (!('jenis' in request.resource.data) || request.resource.data.jenis in ['hotel','rumah','lama'])
+        && (!('hp' in request.resource.data) || validText(request.resource.data.hp))
+        && (!('orang' in request.resource.data) || (request.resource.data.orang is int && request.resource.data.orang >= 1 && request.resource.data.orang <= 1000))
+        && (!('malam' in request.resource.data) || (request.resource.data.malam is int && request.resource.data.malam >= 1 && request.resource.data.malam <= 60))
+        && (!('total' in request.resource.data) || (request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 100000000000))
         && validText(request.resource.data.kontingen) && validText(request.resource.data.pj)
         && validText(request.resource.data.ketua) && validText(request.resource.data.lodging)
         && request.resource.data.jumlah is int
@@ -1120,6 +1127,15 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && exists(/databases/$(database)/documents/eams_lodging/$(request.resource.data.lodgingId))
         && get(/databases/$(database)/documents/eams_lodging/$(request.resource.data.lodgingId)).data.ev == request.resource.data.ev;
+      allow read, update, delete: if isUser();
+    }
+    // Bukti transfer: tamu hanya bisa mengunggah satu kali per pesanan, hanya panitia yang bisa membaca
+    match /eams_proofs/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['ev','kode','kontingen','img','at'])
+        && request.resource.data.keys().hasAll(['ev','kode','kontingen','img','at'])
+        && request.resource.data.img is string && request.resource.data.img.size() > 100 && request.resource.data.img.size() < 850000
+        && request.resource.data.at == request.time
+        && exists(/databases/$(database)/documents/eams_bookings/$(id));
       allow read, update, delete: if isUser();
     }
     match /eams_meta/bootstrap {
@@ -1290,11 +1306,14 @@ async function usrCreate(){const c=CF.nu,un=$("#nuu").value.trim().toLowerCase()
   $("#fbmodal").innerHTML=`<div class="dlg"><h3>Akun dibuat</h3><p style="margin:6px 0">Berikan data ini kepada <b>${esc(c.nama)}</b>:</p><div class="rules" style="white-space:pre-wrap">Username     : ${esc(un)}\nKata sandi   : ${esc(pw)}</div><p class="mut" style="margin:10px 0 14px">Kata sandi ini tidak ditampilkan lagi setelah dialog ditutup.</p><div class="cmfoot"><button class="r" onclick="fbClose()">Selesai</button></div></div>`;fbUsersLoad()}
  catch(e){er.textContent=fbErr(e);bt.disabled=false;bt.textContent="Buat akun";if(cu){try{await cu.delete()}catch(x){}}try{if(sec)await sec.auth().signOut()}catch(x){}}}
 /* ===== LAYANAN KONTINGEN: halaman tamu, penginapan, pemesanan, proposal publik ===== */
-const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GCHUNK=700000;
+const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GPROOF="eams_proofs",GCHUNK=700000;
 var G={info:null,lod:[],err:"",preview:false,sel:"",busy:false,m:null},LG={list:[],id:null,photos:[]},BK=[];
 const gErr=e=>e&&e.code==="permission-denied"?"Akses ditolak database. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.":fbErr(e);
 const gPrice=x=>x.harga>0?rp(x.harga)+" / "+x.satuan:"Hubungi panitia";
 const gSisa=x=>Math.max(0,(x.kapasitas||0)-(x.terisi||0));
+const gJenis=x=>x.jenis==="rumah"?"rumah":x.jenis==="hotel"?"hotel":"lama",gUnit=x=>({rumah:"rumah",hotel:"kamar",lama:"orang"})[gJenis(x)],gJenisLabel=x=>({rumah:"Rumah",hotel:"Hotel",lama:"Penginapan"})[gJenis(x)];
+function gTotal(x,units,malam,orang){const h=Number(x.harga)||0,sat=String(x.satuan||"");if(!(h>0))return 0;if(/orang/.test(sat))return Math.round(h*orang*malam);if(sat==="paket")return Math.round(h*units);return Math.round(h*units*malam)}
+function gChips(x){const s=gSisa(x),u=gUnit(x),cls=!s?"full":s<=5?"low":"ok";return `${x.jenis?`<span>${gJenisLabel(x)}</span>`:""}<span>${x.kapasitas} ${u}</span>${x.muat?`<span>Muat ${x.muat} orang/${x.jenis==="rumah"?"rumah":"kamar"}</span>`:""}<span>${String(x.jarak).replace(".",",")} km ke venue</span><span class="${cls}">${s?"Sisa "+s+" "+u:"Penuh"}</span>`}
 const gWa=n=>{let d=String(n||"").replace(/\D/g,"");if(d.startsWith("0"))d="62"+d.slice(1);return d.length>=9?"https://wa.me/"+d:""};
 function gDrive(link){try{const u=new URL(String(link||"").trim());return u.protocol==="https:"&&["drive.google.com","docs.google.com"].includes(u.hostname)&&!u.pathname.includes("/folders/")&&u.pathname.length>1?u.href:""}catch(e){return""}}
 function gDirect(link){const u=gDrive(link),m=u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/);return m?"https://drive.google.com/uc?export=download&id="+m[1]:u}
@@ -1331,59 +1350,127 @@ function guestDraw(){const el=$("#guest"),i=G.info;
   ${G.lod.length?`<div class="glist">${G.lod.map((x,n)=>{const s=gSisa(x),f=x.foto||[],cls=!s?"full":s<=5?"low":"ok";return `<article class="gcard">
    <button class="gmain" onclick="gOpen(${n})" aria-label="Lihat foto dan pesan ${esc(x.nama)}">${f.length?`<img loading="lazy" decoding="async" src="${esc(f[0])}" alt="Foto ${esc(x.nama)}" onerror="this.remove()">`:""}<span class="gnone">${f.length?"":"Belum ada foto"}</span><span class="gpill">${esc(gPrice(x))}</span>${f.length>1?`<span class="gcnt">${f.length} foto</span>`:""}</button>
    <div class="gbody"><h3>${esc(x.nama)}</h3>${x.alamat?`<p class="mut">${esc(x.alamat)}</p>`:""}
-    <div class="gchips"><span>${x.kapasitas} orang</span><span>${String(x.jarak).replace(".",",")} km ke venue</span><span class="${cls}">${s?"Sisa "+s+" orang":"Penuh"}</span></div>
+    <div class="gchips">${gChips(x)}</div>
     ${x.ket?`<p class="gtx gket">${esc(x.ket)}</p>`:""}
     <button class="r" onclick="gOpen(${n})">${s?"Lihat foto &amp; pesan":"Lihat foto (sudah penuh)"}</button></div></article>`}).join("")}</div>`:'<section class="card"><p style="margin:0">Daftar penginapan belum tersedia.</p></section>'}
+  <div id="gmine"></div>
   ${p?`<div class="gsh"><h2>Proposal kegiatan</h2></div><section class="card gprop" id="gprop"><div class="gic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v5M9.5 14.5 12 17l2.5-2.5"/></svg></div><div class="gt"><h3>${esc(p.name)}</h3><p class="mut" style="margin:0">Diperbarui ${fdate(p.at)}</p></div>${p.link?`<a class="gbtn" href="${esc(gDirect(p.link))}" target="_blank" rel="noopener">Unduh proposal</a>`:'<button class="r" id="gdl" onclick="gDownload()">Unduh proposal</button>'}</section>`:""}
   ${i.kontak||wa?`<div class="gsh"><h2>Hubungi panitia</h2></div><section class="card" id="gkontak">${i.kontak?`<div class="gtx">${esc(i.kontak)}</div>`:""}${wa?`<p style="margin:${i.kontak?"14px":"0"} 0 0"><a class="gwa" href="${wa}" target="_blank" rel="noopener">Chat WhatsApp ${esc(i.wa)}</a></p>`:""}</section>`:""}
  </div>
- <footer class="gfoot">${esc(i.name)}${i.org?" · "+esc(i.org):""}</footer>`}
+ <footer class="gfoot">${esc(i.name)}${i.org?" · "+esc(i.org):""}</footer>`;gMineDraw()}
 
-/* ---------- Popup pemesanan: foto → pesan → formulir ---------- */
-function gOpen(n){if(!G.lod[n])return;G.m={n,ph:0,step:1,pesan:"",f:{}};const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)gClose()};document.body.style.overflow="hidden";gMDraw()}
-function gClose(){if(G.busy)return;const m=$("#cmodal");m.style.display="none";m.className="";m.onclick=null;m.innerHTML="";document.body.style.overflow="";G.m=null}
+/* ---------- Pemesanan: foto → pesan → formulir → bukti pemesanan & bukti transfer ---------- */
+const GMK="eams_mybk";
+const gMine=()=>{try{const a=JSON.parse(localStorage.getItem(GMK)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}};
+function gMineSave(bk){try{const a=gMine().filter(x=>x.id!==bk.id);a.unshift(bk);localStorage.setItem(GMK,JSON.stringify(a.slice(0,20)))}catch(e){}}
+function gMineDraw(){const el=$("#gmine");if(!el||!G.info)return;const a=gMine().filter(x=>x.ev===G.info.ev);
+ el.innerHTML=a.length?`<div class="gsh"><h2>Pesanan Anda</h2></div><section class="card"><p class="mut" style="margin:0 0 6px">Tersimpan di perangkat ini. Buka untuk mengunduh bukti pemesanan atau mengunggah bukti transfer.</p>${a.map(x=>`<div class="gmine"><div><b>${esc(x.kode)}</b> · ${esc(x.lodging)}<br><span class="mut">${esc(x.kontingen)} · ${x.total>0?rp(x.total):"total menyusul"}</span></div><span class="gchips"><span class="${x.proof?"ok":"low"}">${x.proof?"Bukti transfer terkirim":"Belum ada bukti transfer"}</span></span><button class="g" onclick="gOpenBk('${esc(x.id)}')">Buka</button></div>`).join("")}</section>`:""}
+function gShell(){const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)gClose()};document.body.style.overflow="hidden"}
+function gOpen(n){if(!G.lod[n])return;G.m={n,ph:0,step:1,pesan:"",f:{}};gShell();gMDraw()}
+function gOpenBk(id){const bk=gMine().find(x=>x.id===id);if(!bk)return;G.m={n:-1,step:4,bk,pesan:bk.pesan||"",f:{}};gShell();gMDraw()}
+function gClose(){if(G.busy)return;const m=$("#cmodal");m.style.display="none";m.className="";m.onclick=null;m.innerHTML="";document.body.style.overflow="";G.m=null;gMineDraw()}
 function gZoomClose(){gClose()}
-function gPh(d){const M=G.m;if(!M)return;const f=G.lod[M.n].foto||[];if(f.length)M.ph=(M.ph+d+f.length)%f.length;gMDraw()}
-function gSave3(){const M=G.m;["bkk","bkp","bkt","bkn"].forEach(k=>{const e=$("#"+k);if(e)M.f[k]=e.value})}
+function gPh(d){const M=G.m;if(!M||M.n<0)return;const f=G.lod[M.n].foto||[];if(f.length)M.ph=(M.ph+d+f.length)%f.length;gMDraw()}
+function gSave3(){const M=G.m;["bkk","bkp","bkh","bkt","bku","bkn","bkm"].forEach(k=>{const e=$("#"+k);if(e)M.f[k]=e.value})}
 function gStep(k){const M=G.m;if(!M||G.busy)return;
  if(k===2&&!gSisa(G.lod[M.n]))return;
  if(M.step===2){const t=$("#gpe");if(t)M.pesan=t.value.trim();if(k===3&&!M.pesan){$("#gpx").textContent="Ketik pesan singkat untuk panitia dulu (boleh sekadar salam).";t.focus();return}}
  if(M.step===3)gSave3();
  M.step=k;gMDraw();const d=$(".gdb");if(d)d.scrollTop=0;
  setTimeout(()=>{const f=$(k===2?"#gpe":k===3?"#bkk":".gact .r");if(f)f.focus()},40)}
-function gMDraw(){const M=G.m,x=M&&G.lod[M.n],m=$("#cmodal");if(!x){gClose();return}
- const f=x.foto||[],s=gSisa(x),ph=f.length?((M.ph%f.length)+f.length)%f.length:0,st=["Lihat","Pesan","Formulir"],
- bar=M.step<4?`<ol class="gsteps" aria-label="Langkah pemesanan">${st.map((t,k)=>`<li class="${k+1===M.step?"on":k+1<M.step?"done":""}"><i>${k+1}</i>${t}</li>`).join("")}</ol>`:"";
+function gOrder(x){const n=id=>Math.max(0,Math.floor(Number(($("#"+id)||{}).value)||0)),j=gJenis(x),orang=n("bkn"),malam=j==="lama"?1:n("bkm"),units=j==="hotel"?n("bku"):j==="rumah"?1:orang;return{j,orang,malam,units,total:j==="lama"?0:gTotal(x,units,malam,orang)}}
+function gCalc(){const M=G.m,t=$("#gtot");if(!M||!t||M.n<0)return;const x=G.lod[M.n],r=gOrder(x);t.innerHTML=r.total>0?`Total tagihan: <b>${rp(r.total)}</b><span class="mut"> · ${r.units} ${gUnit(x)}${r.j==="lama"?"":" × "+r.malam+" malam"}</span>`:`Total tagihan akan diinformasikan panitia.`}
+function gLines(bk){const L=[["Penginapan",bk.lodging+(bk.jenis!=="lama"?" ("+(bk.jenis==="rumah"?"Rumah":"Hotel")+")":"")],["Pesanan",bk.jumlah+" "+bk.unit+(bk.jenis!=="lama"?" · "+bk.malam+" malam":"")]];if(bk.jenis!=="lama")L.push(["Jumlah orang",bk.orang+" orang"]);L.push(["Harga",bk.harga>0?rp(bk.harga)+" / "+bk.satuan:"Hubungi panitia"],["Total tagihan",bk.total>0?rp(bk.total):"Diinformasikan panitia"]);return L}
+function gDone(M){const bk=M.bk,rek=(G.info&&G.info.rekening)||"",wa=gWa(G.info&&G.info.wa),
+ msg=`Halo panitia, saya ${bk.pj} dari ${bk.kontingen}.\nKode pemesanan: ${bk.kode}\nPenginapan: ${bk.lodging}\nPesanan: ${bk.jumlah} ${bk.unit}${bk.jenis==="lama"?"":", "+bk.malam+" malam"}\nTotal: ${bk.total>0?rp(bk.total):"-"}\n${bk.proof?"Bukti transfer sudah saya unggah di halaman tamu.":"Berikut bukti transfer saya."}`;
+ return `<div class="gdlg" role="document"><div class="gdh"><b id="cmt">Pemesanan terkirim</b><button class="gx" onclick="gClose()" aria-label="Tutup">×</button></div><div class="gdb">
+ <p class="mut" style="text-align:center;margin:4px 0 0">Kode pemesanan Anda</p><p style="text-align:center;margin:0 0 10px"><b class="gcode">${esc(bk.kode)}</b></p>
+ <p class="gnote">${gLines(bk).map(([a,b])=>`<b>${esc(a)}:</b> ${esc(b)}`).join("<br>")}</p>
+ <div class="gstep"><b>1. Unduh bukti pemesanan</b><p class="mut" style="margin:0 0 8px">Simpan sebagai gambar. Tunjukkan saat registrasi dan sertakan saat transfer.</p><button class="r" onclick="gDlReceipt()">Unduh bukti pemesanan</button></div>
+ <div class="gstep"><b>2. Transfer dan kirim bukti transfer</b>${bk.total>0?`<p style="margin:4px 0">Total yang harus dibayar: <b>${rp(bk.total)}</b></p>`:`<p style="margin:4px 0">Total tagihan akan diinformasikan panitia.</p>`}${rek?`<div class="gnote">${esc(rek)}</div>`:'<p class="mut" style="margin:4px 0">Nomor rekening akan diinformasikan panitia.</p>'}
+  ${bk.proof?`<p class="gok" style="margin:8px 0 0">✓ Bukti transfer sudah terkirim ke panitia. Pesanan dikonfirmasi setelah pembayaran diperiksa.</p>`:`<label for="gtf">Foto / screenshot bukti transfer</label><input id="gtf" type="file" accept="image/*"><p id="gpx2" role="alert" class="gerr"></p><button class="r" id="gtb" onclick="gProofSend()">Kirim bukti transfer</button>`}</div>
+ <div class="gact">${wa?`<a class="gwa" style="flex:1;justify-content:center" href="${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Hubungi panitia via WhatsApp</a>`:""}<button class="g" onclick="gClose()">Selesai</button></div></div></div>`}
+async function gProofSend(){const M=G.m;if(!M||!M.bk||G.busy)return;const bk=M.bk,f=($("#gtf")||{files:[]}).files[0],er=$("#gpx2"),b=$("#gtb");
+ if(!f){er.textContent="Pilih foto atau screenshot bukti transfer dulu.";return}
+ G.busy=true;b.disabled=true;b.textContent="Mengirim…";er.textContent="";
+ try{const img=await gImg(f,1400,700000);
+  await CF.fs.collection(GPROOF).doc(bk.id).set({ev:G.info.ev,kode:bk.kode,kontingen:bk.kontingen,img,at:firebase.firestore.FieldValue.serverTimestamp()});
+  bk.proof=true;gMineSave(bk);G.busy=false;gMDraw()}
+ catch(x){G.busy=false;er.textContent=x.code==="permission-denied"?"Pengiriman ditolak (mungkin bukti sudah pernah terkirim, atau Rules database belum diperbarui). Kirim lewat WhatsApp panitia.":(x.code?fbErr(x):x.message);b.disabled=false;b.textContent="Kirim bukti transfer"}}
+async function gDlReceipt(){const bk=G.m&&G.m.bk;if(!bk)return;try{const c=await gReceipt(bk);c.toBlob(bl=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="Bukti-Pemesanan-"+bk.kode+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)},"image/png")}catch(e){alert("Gagal membuat bukti pemesanan: "+e.message)}}
+async function gReceipt(bk){const i=G.info||{},W=720,P=36,S=2,F='"Barlow","Segoe UI",Arial,sans-serif',FC='"Barlow Condensed","Arial Narrow",sans-serif';
+ try{await document.fonts.load('800 26px "Barlow Condensed"');await document.fonts.load('500 15px "Barlow"')}catch(e){}
+ let logo=null;if(i.logo)logo=await new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=i.logo});
+ const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()},
+ clip=(c,t,w)=>{t=String(t);if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…"},
+ wrap=(c,t,w)=>{const out=[];String(t).split("\n").forEach(par=>{let line="";par.split(/\s+/).forEach(wd=>{const tt=line?line+" "+wd:wd;if(c.measureText(tt).width>w&&line){out.push(line);line=wd}else line=tt});out.push(line)});return out};
+ const draw=(c,H)=>{let y;c.textBaseline="alphabetic";c.textAlign="left";c.fillStyle="#fff";c.fillRect(0,0,W,H);
+  c.fillStyle="#11151d";c.fillRect(0,0,W,96);c.fillStyle="#d1202f";c.fillRect(0,96,W,5);
+  let x=P;if(logo){c.fillStyle="#fff";rr(c,P,20,56,56,10);c.fill();const r=Math.min(48/logo.width,48/logo.height);c.drawImage(logo,P+4+(48-logo.width*r)/2,24+(48-logo.height*r)/2,logo.width*r,logo.height*r);x=P+72}
+  c.fillStyle="#fff";c.font=`800 26px ${FC}`;c.fillText(clip(c,i.name||"",W-x-P),x,50);c.fillStyle="#aab5cc";c.font=`15px ${F}`;c.fillText(clip(c,i.org||"",W-x-P),x,74);
+  y=142;c.fillStyle="#d1202f";c.font=`800 30px ${FC}`;c.fillText("BUKTI PEMESANAN PENGINAPAN",P,y);y+=16;
+  c.fillStyle="#f2f4f7";rr(c,P,y,W-2*P,78,14);c.fill();
+  c.fillStyle="#657085";c.font=`13px ${F}`;c.fillText("KODE PEMESANAN",P+20,y+26);c.fillStyle="#11151d";c.font=`800 40px ${FC}`;c.fillText(bk.kode,P+20,y+64);
+  c.textAlign="right";c.fillStyle="#657085";c.font=`13px ${F}`;c.fillText("Waktu pemesanan",W-P-20,y+26);c.fillStyle="#11151d";c.font=`600 15px ${F}`;c.fillText(new Date(bk.at).toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}),W-P-20,y+50);c.textAlign="left";
+  y+=78+34;
+  const sec=(t,rows,hl)=>{c.fillStyle="#d1202f";c.fillRect(P,y-15,4,19);c.fillStyle="#11151d";c.font=`800 20px ${FC}`;c.fillText(t.toUpperCase(),P+12,y);y+=12;
+   rows.forEach(([a,b],k)=>{const last=hl&&k===rows.length-1;c.font=`${last?"700":"500"} 15px ${F}`;const ln=wrap(c,b,W-2*P-196),h=Math.max(1,ln.length)*21+12;
+    if(last){c.fillStyle="#fde7e9";c.fillRect(P,y,W-2*P,h)}
+    c.fillStyle="#657085";c.fillText(a,P+8,y+22);c.fillStyle="#11151d";ln.forEach((l,n)=>c.fillText(l,P+196,y+22+n*21));
+    c.fillStyle="#e2e6ed";c.fillRect(P,y+h-1,W-2*P,1);y+=h});y+=26};
+  sec("Data pemesan",[["Kontingen",bk.kontingen],["Penanggung jawab",bk.pj],["No. WhatsApp",bk.hp||"-"],["Ketua kontingen",bk.ketua]]);
+  sec("Rincian pesanan",gLines(bk),true);
+  sec("Pembayaran",[["Status","Menunggu pembayaran dan konfirmasi panitia"],["Rekening",i.rekening||"Diinformasikan panitia"]]);
+  c.fillStyle="#657085";c.font=`13.5px ${F}`;wrap(c,"Transfer sesuai total tagihan, lalu unggah bukti transfer di halaman tamu atau kirim ke WhatsApp panitia dengan menyebut kode pemesanan. Pesanan dikonfirmasi setelah pembayaran diperiksa. Simpan bukti ini dan tunjukkan saat registrasi.",W-2*P).forEach(l=>{c.fillText(l,P,y);y+=20});
+  return y+P-10};
+ const t=document.createElement("canvas");t.width=W*S;t.height=3000*S;const tc=t.getContext("2d");tc.setTransform(S,0,0,S,0,0);const H=Math.ceil(draw(tc,3000));
+ const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const c=cv.getContext("2d");c.setTransform(S,0,0,S,0,0);draw(c,H);return cv}
+function gMDraw(){const M=G.m,m=$("#cmodal");if(!M)return;
+ if(M.step===4){m.innerHTML=gDone(M);return}
+ const x=G.lod[M.n];if(!x){gClose();return}
+ const f=x.foto||[],s=gSisa(x),j=gJenis(x),ph=f.length?((M.ph%f.length)+f.length)%f.length:0,st=["Lihat","Pesan","Formulir"],
+ bar=`<ol class="gsteps" aria-label="Langkah pemesanan">${st.map((t,k)=>`<li class="${k+1===M.step?"on":k+1<M.step?"done":""}"><i>${k+1}</i>${t}</li>`).join("")}</ol>`;
  let body="";
  if(M.step===1)body=`<div class="gph">${f.length?`<img src="${esc(f[ph])}" alt="Foto ${esc(x.nama)} ${ph+1}" onerror="this.style.visibility='hidden'">${f.length>1?`<button class="gpv" onclick="gPh(-1)" aria-label="Foto sebelumnya">‹</button><button class="gpn" onclick="gPh(1)" aria-label="Foto berikutnya">›</button><span class="gphc">${ph+1} / ${f.length}</span>`:""}`:'<div class="gnone">Belum ada foto</div>'}</div>
   ${f.length>1?`<div class="gth2">${f.map((u,k)=>`<button class="${k===ph?"on":""}" onclick="G.m.ph=${k};gMDraw()" aria-label="Foto ${k+1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join("")}</div>`:'<div style="height:10px"></div>'}
-  <div class="gchips"><span>${x.kapasitas} orang</span><span>${String(x.jarak).replace(".",",")} km ke venue</span><span class="${!s?"full":s<=5?"low":"ok"}">${s?"Sisa "+s+" orang":"Penuh"}</span></div>
+  <div class="gchips">${gChips(x)}</div>
   <div class="gprice">${esc(gPrice(x))}</div>${x.alamat?`<p class="mut">${esc(x.alamat)}</p>`:""}${x.ket?`<p class="gtx">${esc(x.ket)}</p>`:""}
   <div class="gact"><button class="g" onclick="gClose()">Tutup</button><button class="r" ${s?"":"disabled"} onclick="gStep(2)">${s?"Oke, lanjut pesan":"Sudah penuh"}</button></div>`;
  else if(M.step===2)body=`<p>Anda memilih <b>${esc(x.nama)}</b>. Tulis pesan untuk panitia, misalnya jam kedatangan, kebutuhan khusus, atau pertanyaan.</p>
   <label for="gpe">Pesan untuk panitia</label><textarea id="gpe" maxlength="500" placeholder="Contoh: Assalamualaikum panitia, kami rombongan 20 orang tiba Jumat sore.">${esc(M.pesan)}</textarea>
   <p id="gpx" role="alert" class="gerr"></p>
   <div class="gact"><button class="g" onclick="gStep(1)">Kembali</button><button class="r" onclick="gStep(3)">Lanjut ke formulir</button></div>`;
- else if(M.step===3){const v=k=>esc(M.f[k]||"");body=`<form onsubmit="gSubmit(event)"><p class="gnote"><b>${esc(x.nama)}</b> · ${esc(gPrice(x))} · sisa ${s} orang<br>Pesan Anda: ${esc(M.pesan)}</p>
+ else{const v=k=>esc(M.f[k]||""),
+  unitsHtml=j==="hotel"?`<label for="bku">Jumlah kamar yang dipesan</label><input id="bku" type="number" inputmode="numeric" min="1" max="${s}" step="1" required value="${v("bku")||1}" oninput="gCalc()">`:j==="rumah"?`<p class="gnote" style="margin-top:12px">Pemesanan per rumah: 1 rumah utuh, tidak dihitung dari jumlah peserta.</p>`:"";
+  body=`<form onsubmit="gSubmit(event)"><p class="gnote"><b>${esc(x.nama)}</b> · ${esc(gPrice(x))} · sisa ${s} ${gUnit(x)}<br>Pesan Anda: ${esc(M.pesan)}</p>
   <label for="bkk">Nama kontingen</label><input id="bkk" required maxlength="100" autocomplete="organization" value="${v("bkk")}">
   <label for="bkp">Penanggung jawab</label><input id="bkp" required maxlength="100" autocomplete="name" value="${v("bkp")}">
+  <label for="bkh">No. WhatsApp penanggung jawab</label><input id="bkh" type="tel" inputmode="tel" required maxlength="30" autocomplete="tel" placeholder="08…" value="${v("bkh")}">
   <label for="bkt">Ketua kontingen</label><input id="bkt" required maxlength="100" value="${v("bkt")}">
-  <label for="bkn">Jumlah peserta</label><input id="bkn" type="number" inputmode="numeric" min="1" max="${Math.min(1000,s)}" step="1" required value="${v("bkn")}">
+  ${unitsHtml}
+  <label for="bkn">${j==="lama"?"Jumlah peserta":"Jumlah orang yang menginap"}</label><input id="bkn" type="number" inputmode="numeric" min="1" max="${j==="lama"?Math.min(1000,s):1000}" step="1" required value="${v("bkn")}" oninput="gCalc()">
+  ${j==="lama"?"":`<label for="bkm">Jumlah malam</label><input id="bkm" type="number" inputmode="numeric" min="1" max="30" step="1" required value="${v("bkm")||1}" oninput="gCalc()">`}
+  <div class="gtotal" id="gtot" aria-live="polite"></div>
   <p id="bkx" role="alert" class="gerr"></p>
   <div class="gact"><button type="button" class="g" onclick="gStep(2)">Kembali</button><button class="r" id="bkb">Kirim pemesanan</button></div></form>`}
- else{const wa=gWa(G.info.wa),msg=`Halo panitia, kami sudah memesan penginapan.\nKode: ${M.kode}\nKontingen: ${M.sent.k}\nPenginapan: ${x.nama}\nJumlah peserta: ${M.sent.n}\nPesan: ${M.pesan}`;
-  body=`<p style="text-align:center;margin-top:8px">Pemesanan terkirim. Kode pemesanan Anda:</p><p style="text-align:center"><b class="gcode">${M.kode}</b></p><p>${esc(x.nama)} · ${M.sent.n} orang. Statusnya menunggu konfirmasi panitia. Simpan atau foto kode ini.</p>
-  <div class="gact">${wa?`<a class="gwa" style="flex:1;justify-content:center" href="${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Konfirmasi lewat WhatsApp</a>`:""}<button class="g" onclick="gClose()">Selesai</button></div>`}
- m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">${M.step===4?"Pemesanan terkirim":esc(x.nama)}</b><button class="gx" onclick="gClose()" aria-label="Tutup">×</button></div>${bar}<div class="gdb">${body}</div></div>`}
-async function gSubmit(e){e.preventDefault();const M=G.m;if(G.busy||!M)return;const x=G.lod[M.n],er=$("#bkx"),b=$("#bkb"),v=i=>$("#"+i).value.trim(),n=Number(v("bkn"));er.textContent="";gSave3();
- if(!x){er.textContent="Penginapan tidak ditemukan.";return}if(!v("bkk")||!v("bkp")||!v("bkt")){er.textContent="Semua kolom wajib diisi.";return}
- if(!Number.isInteger(n)||n<1||n>1000){er.textContent="Jumlah peserta harus angka 1–1000.";return}
- if(n>gSisa(x)){er.textContent=`Sisa tempat di ${x.nama} hanya ${gSisa(x)} orang. Kurangi jumlah, atau bagi ke penginapan lain dengan pemesanan terpisah.`;return}
+ m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">${esc(x.nama)}</b><button class="gx" onclick="gClose()" aria-label="Tutup">×</button></div>${bar}<div class="gdb">${body}</div></div>`;
+ if(M.step===3)gCalc()}
+async function gSubmit(e){e.preventDefault();const M=G.m;if(G.busy||!M)return;const x=G.lod[M.n],er=$("#bkx"),b=$("#bkb"),v=i=>$("#"+i).value.trim();er.textContent="";gSave3();
+ if(!x){er.textContent="Penginapan tidak ditemukan.";return}
+ if(!v("bkk")||!v("bkp")||!v("bkh")||!v("bkt")){er.textContent="Semua kolom wajib diisi.";return}
+ if(v("bkh").replace(/\D/g,"").length<8){er.textContent="Nomor WhatsApp tidak valid.";return}
+ const ints=(id,lo,hi)=>{const n=Number(v(id));return v(id)!==""&&Number.isInteger(n)&&n>=lo&&n<=hi},o=gOrder(x),u=gUnit(x);
+ if(!ints("bkn",1,1000)){er.textContent=o.j==="lama"?"Jumlah peserta harus angka 1–1000.":"Jumlah orang harus angka 1–1000.";return}
+ if(o.j==="hotel"&&!ints("bku",1,1000)){er.textContent="Jumlah kamar harus angka bulat minimal 1.";return}
+ if(o.j!=="lama"&&!ints("bkm",1,30)){er.textContent="Jumlah malam harus angka 1–30.";return}
+ if(o.units>gSisa(x)){er.textContent=`Sisa ${u} di ${x.nama} hanya ${gSisa(x)}. Kurangi jumlahnya, atau pesan di penginapan lain.`;return}
  G.busy=true;b.disabled=true;b.textContent="Mengirim…";
- const dt={ev:G.info.ev,lodgingId:x.id,lodging:x.nama,kontingen:v("bkk"),pj:v("bkp"),ketua:v("bkt"),jumlah:n,status:"baru",at:firebase.firestore.FieldValue.serverTimestamp()};
+ const dt={ev:G.info.ev,lodgingId:x.id,lodging:x.nama,kontingen:v("bkk"),pj:v("bkp"),ketua:v("bkt"),jumlah:o.units,status:"baru",at:firebase.firestore.FieldValue.serverTimestamp()},
+ full=Object.assign({},dt,{jenis:o.j,hp:v("bkh"),orang:o.orang,malam:o.malam,total:o.total},M.pesan?{pesan:M.pesan}:{});
  try{const ref=CF.fs.collection(GBOOK).doc();
-  try{await ref.set(M.pesan?Object.assign({pesan:M.pesan},dt):dt)}catch(e1){if(e1.code==="permission-denied"&&M.pesan)await ref.set(dt);else throw e1}
-  M.kode=ref.id.slice(0,6).toUpperCase();M.sent={k:dt.kontingen,n};M.step=4;G.busy=false;gMDraw()}
+  try{await ref.set(full)}catch(e1){if(e1.code==="permission-denied")await ref.set(dt);else throw e1}
+  const bk={id:ref.id,ev:G.info.ev,kode:ref.id.slice(0,6).toUpperCase(),at:new Date().toISOString(),kontingen:dt.kontingen,pj:dt.pj,hp:v("bkh"),ketua:dt.ketua,lodging:x.nama,jenis:o.j,unit:u,jumlah:o.units,orang:o.orang,malam:o.malam,harga:Number(x.harga)||0,satuan:x.satuan||"",total:o.total,pesan:M.pesan,proof:false};
+  gMineSave(bk);M.bk=bk;M.step=4;G.busy=false;gMDraw();gMineDraw()}
  catch(x2){er.textContent=x2.code==="permission-denied"?"Pemesanan ditolak. Hubungi panitia.":fbErr(x2);b.disabled=false;b.textContent="Kirim pemesanan";G.busy=false}}
 document.addEventListener("keydown",e=>{const M=G.m;if(!M||!document.body.classList.contains("guest"))return;if(e.key==="Escape")gClose();else if(M.step===1&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))gPh(e.key==="ArrowLeft"?-1:1)});
 async function gDownload(){const p=G.info.proposal,b=$("#gdl");b.disabled=true;b.textContent="Menyiapkan…";
@@ -1407,6 +1494,7 @@ async function guestAdmin(){const H="Halaman Tamu";if(!gNeed(H))return;const e=e
   ${ta("gn","Nomor pertandingan (opsional)",d.nomor,90,"Contoh: Kata perorangan, Kumite beregu")}
   ${ta("gj","Jadwal kegiatan (opsional)",d.jadwal,90,"Satu kegiatan per baris")}
   ${ta("gk","Narahubung (opsional)",d.kontak,60,"Nama dan jabatan narahubung")}
+  ${ta("gr","Rekening pembayaran penginapan (opsional)",d.rekening,70,"Contoh: Bank BRI 1234-5678-90 a.n. Panitia ... (tampil di bukti pemesanan)")}
   <div class="row"><div><label for="gw">Nomor WhatsApp panitia (opsional)</label><input id="gw" inputmode="tel" value="${esc(d.wa||"")}" placeholder="08…"></div><div><label for="gfoto">Foto sampul (opsional)</label><input id="gfoto" type="file" accept="image/*"></div></div>
   ${d.banner?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gfotox">Hapus foto sampul yang sekarang</label>`:""}
   <p style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0"><button class="r" id="gpb" onclick="guestPublish()">Terbitkan</button><button class="g" onclick="guestShow(true)">Lihat halaman tamu</button></p></div>
@@ -1420,7 +1508,7 @@ async function guestPublish(){const e=ev(),b=$("#gpb"),old=G.cur,same=old&&old.e
  if(!v("gd")){alert("Isi penjelasan acara.");return}b.disabled=true;b.textContent="Menerbitkan…";
  try{const f=$("#gfoto").files[0];let banner=same?old.banner||"":"";if($("#gfotox")&&$("#gfotox").checked)banner="";if(f)banner=await gImg(f,1400,350000);
   const logo=e.logo&&e.logo.length<350000?e.logo:"";
-  await CF.fs.doc(GPUB).set({ev:e.id,name:e.name||"",org:e.org||"",date:e.date||"",place:e.place||"",logo,banner,desc:v("gd"),nomor:v("gn"),jadwal:v("gj"),kontak:v("gk"),wa:v("gw"),proposal:same?old.proposal||null:null});
+  await CF.fs.doc(GPUB).set({ev:e.id,name:e.name||"",org:e.org||"",date:e.date||"",place:e.place||"",logo,banner,desc:v("gd"),nomor:v("gn"),jadwal:v("gj"),kontak:v("gk"),rekening:v("gr"),wa:v("gw"),proposal:same?old.proposal||null:null});
   if(old&&!same&&old.proposal)await gPropClean(old.proposal);fbNote("Halaman tamu diterbitkan");guestAdmin()}
  catch(x){alert(x.code?gErr(x):x.message);b.disabled=false;b.textContent="Terbitkan"}}
 async function gPropClean(p){if(!p||!p.parts)return;try{const col=CF.fs.doc(GPUB).collection("files");for(let i=0;i<p.parts;i++)await col.doc(p.ver+"_"+i).delete()}catch(e){console.warn(e)}}
@@ -1439,15 +1527,20 @@ function lodgingDraw(){const x=LG.list.find(l=>l.id===LG.id)||{};if(!x.id)LG.id=
  const f=(id,l,v,a="")=>`<div><label for="${id}">${l}</label><input id="${id}" value="${esc(v??"")}" ${a}></div>`;
  $("#app").innerHTML=`<h2>Penginapan</h2>
  <div class="card"><b>${LG.id?"Edit penginapan":"Tambah penginapan"}</b>
-  <div class="row">${f("ln","Nama penginapan",x.nama,'maxlength="100"')}${f("la","Alamat",x.alamat)}</div>
-  <div class="row">${f("lk","Kapasitas (orang)",x.kapasitas,'type="number" min="1"')}${f("lh","Harga (Rp)",x.harga,'type="number" min="0"')}
-   <div><label for="ls">Harga per</label><select id="ls">${["orang / malam","kamar / malam","unit / malam","paket"].map(s=>`<option ${x.satuan===s?"selected":""}>${s}</option>`).join("")}</select></div>
+  ${x.id&&!x.jenis?'<div class="note warn">Data lama ini dihitung per orang. Pilih jenis (Hotel atau Rumah), isi ulang jumlah kamar/rumahnya, lalu simpan.</div>':""}
+  <div class="row"><div><label for="lje">Jenis penginapan</label><select id="lje" onchange="lodJenis()"><option value="hotel" ${x.jenis!=="rumah"?"selected":""}>Hotel (dipesan per kamar)</option><option value="rumah" ${x.jenis==="rumah"?"selected":""}>Rumah (dipesan per rumah)</option></select></div>${f("ln","Nama penginapan",x.nama,'maxlength="100"')}${f("la","Alamat",x.alamat)}</div>
+  <div class="row">${f("lk",'<span id="lkl">Jumlah kamar tersedia</span>',x.jenis?x.kapasitas:"",'type="number" min="1"')}${f("lm",'<span id="lml">Muat berapa orang per kamar (opsional)</span>',x.muat,'type="number" min="1"')}${f("lh","Harga (Rp)",x.harga,'type="number" min="0"')}
+   <div><label for="ls">Harga per</label><select id="ls"></select></div>
    ${f("lj","Jarak ke venue (km)",x.jarak,'type="number" min="0" step="0.1"')}</div>
   <label for="lt">Keterangan / fasilitas (opsional)</label><textarea id="lt" style="min-height:80px">${esc(x.ket||"")}</textarea>
   <label for="lf">Foto (maks. 4) <span class="mut">— disimpan di Google Drive</span></label>${driveOK("penginapan")?"":'<div class="note warn">Link App atau link folder Penginapan belum diatur. <a href="#drive">Atur di Pengaturan › Google Drive</a>.</div>'}<input id="lf" type="file" accept="image/*" multiple onchange="lodPhotos(this)"><div id="lprev" class="lprev"></div>
   <p style="display:flex;gap:8px;margin:14px 0 0"><button class="r" id="lsv" onclick="lodSave()">${LG.id?"Simpan perubahan":"Simpan penginapan"}</button>${LG.id?'<button class="g" onclick="lodEdit(null)">Batal</button>':""}</p></div>
- <div class="card">${LG.list.length?`<table><tr><th>Foto</th><th>Nama</th><th>Kapasitas</th><th>Harga</th><th>Jarak</th><th></th></tr>${LG.list.map((l,i)=>`<tr><td>${l.foto&&l.foto[0]?`<img class="lthumb" src="${esc(l.foto[0])}" alt="">`:"-"}</td><td><b>${esc(l.nama)}</b>${l.alamat?`<br><span class="mut">${esc(l.alamat)}</span>`:""}</td><td>${l.kapasitas} orang<br><span class="mut">terisi ${l.terisi||0}</span></td><td>${esc(gPrice(l))}</td><td>${String(l.jarak).replace(".",",")} km</td><td><button class="g" onclick="lodEdit(${i})">Edit</button> <button class="g" onclick="lodDel(${i})">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada penginapan untuk kejuaraan ini.</div>'}</div>
- <p class="mut">Penginapan tampil di halaman tamu setelah kejuaraan ini diterbitkan di menu <a href="#guestpage">Halaman Tamu</a>.</p>`;lodPrev()}
+ <div class="card">${LG.list.length?`<table><tr><th>Foto</th><th>Nama</th><th>Kapasitas</th><th>Harga</th><th>Jarak</th><th></th></tr>${LG.list.map((l,i)=>`<tr><td>${l.foto&&l.foto[0]?`<img class="lthumb" src="${esc(l.foto[0])}" alt="">`:"-"}</td><td><b>${esc(l.nama)}</b> ${l.jenis?`<span class="tag">${gJenisLabel(l)}</span>`:`<span class="tag">Data lama</span>`}${l.alamat?`<br><span class="mut">${esc(l.alamat)}</span>`:""}</td><td>${l.kapasitas} ${gUnit(l)}<br><span class="mut">terisi ${l.terisi||0}</span></td><td>${esc(gPrice(l))}</td><td>${String(l.jarak).replace(".",",")} km</td><td><button class="g" onclick="lodEdit(${i})">Edit</button> <button class="g" onclick="lodDel(${i})">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada penginapan untuk kejuaraan ini.</div>'}</div>
+ <p class="mut">Penginapan tampil di halaman tamu setelah kejuaraan ini diterbitkan di menu <a href="#guestpage">Halaman Tamu</a>.</p>`;lodJenis();lodPrev()}
+function lodJenis(){const j=$("#lje").value,x=LG.list.find(l=>l.id===LG.id)||{},sel=$("#ls"),keep=sel.value||x.satuan||"",ops=j==="rumah"?["rumah / malam","paket"]:["kamar / malam","orang / malam","paket"];
+ sel.innerHTML=ops.map(o=>`<option ${o===keep?"selected":""}>${o}</option>`).join("");
+ $("#lkl").textContent=j==="rumah"?"Jumlah rumah tersedia":"Jumlah kamar tersedia";$("#lml").textContent=j==="rumah"?"Muat berapa orang per rumah (opsional)":"Muat berapa orang per kamar (opsional)";
+ if(j==="rumah"&&!$("#lk").value)$("#lk").value=1}
 function lodPrev(){$("#lprev").innerHTML=LG.photos.map((u,i)=>`<figure><img src="${esc(u)}" alt="Foto ${i+1}"><button class="g" onclick="LG.photos.splice(${i},1);lodPrev()">Hapus</button></figure>`).join("")}
 async function lodPhotos(inp){const files=[...inp.files];inp.value="";
  if(!driveOK("penginapan")){if(confirm("Link App atau link folder Penginapan belum diatur. Buka Pengaturan › Google Drive sekarang?"))location.hash="drive";return}
@@ -1464,10 +1557,10 @@ async function lodPhotos(inp){const files=[...inp.files];inp.value="";
  lodPrev()}
 function lodEdit(i){LG.id=i===null?null:LG.list[i].id;lodgingDraw();window.scrollTo(0,0)}
 async function lodSave(){const v=i=>$("#"+i).value.trim(),k=Number(v("lk")),h=Number(v("lh")),j=Number(v("lj")),b=$("#lsv");
- if(!v("ln")){alert("Nama penginapan wajib diisi.");return}if(!Number.isInteger(k)||k<1){alert("Isi kapasitas (jumlah orang).");return}
+ if(!v("ln")){alert("Nama penginapan wajib diisi.");return}if(!Number.isInteger(k)||k<1){alert("Isi jumlah kamar/rumah yang tersedia (angka bulat minimal 1).");return}
  if(v("lh")===""||!(h>=0)){alert("Isi harga (0 jika harga ditanyakan ke panitia).");return}if(v("lj")===""||!(j>=0)){alert("Isi jarak ke venue dalam km.");return}
  b.disabled=true;
- try{const d={ev:db.active,nama:v("ln"),alamat:v("la"),kapasitas:k,harga:h,satuan:v("ls"),jarak:j,ket:v("lt"),foto:LG.photos},col=CF.fs.collection(GLOD);
+ try{const d={ev:db.active,nama:v("ln"),alamat:v("la"),jenis:v("lje"),muat:v("lm")===""?null:Math.round(Number(v("lm"))),kapasitas:k,harga:h,satuan:v("ls"),jarak:j,ket:v("lt"),foto:LG.photos},col=CF.fs.collection(GLOD);
   if(LG.id)await col.doc(LG.id).update(d);else await col.doc().set(Object.assign(d,{terisi:0}));LG.id=null;fbNote("Penginapan disimpan");lodgingPage()}
  catch(x){alert(gErr(x));b.disabled=false}}
 async function lodDel(i){const l=LG.list[i];if(!confirm("Hapus "+l.nama+"? Pesanan yang sudah masuk tetap tersimpan."))return;try{await CF.fs.collection(GLOD).doc(l.id).delete();LG.id=null;lodgingPage()}catch(x){alert(gErr(x))}}
@@ -1475,23 +1568,34 @@ async function lodDel(i){const l=LG.list[i];if(!confirm("Hapus "+l.nama+"? Pesan
 /* ---------- Panitia: Pesanan ---------- */
 const BST={baru:"Menunggu",ok:"Dikonfirmasi",batal:"Ditolak"};
 const bkTime=t=>t&&t.toDate?t.toDate().toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+var BKP={},BKPE=false;
 async function bookingsPage(){const H="Pesanan Penginapan";if(!gNeed(H))return;$("#app").innerHTML=`<h2>${H}</h2><div class="card">Memuat…</div>`;
  try{const s=await CF.fs.collection(GBOOK).where("ev","==",db.active).get();BK=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.at&&b.at.seconds)||0)-((a.at&&a.at.seconds)||0))}catch(x){$("#app").innerHTML=`<h2>${H}</h2><div class="card">${esc(gErr(x))}</div>`;return}
+ BKP={};BKPE=false;try{const ps=await CF.fs.collection(GPROOF).where("ev","==",db.active).get();ps.docs.forEach(d=>{BKP[d.id]=d.data()})}catch(x){BKPE=true}
  if(location.hash!=="#bookings")return;
- const sum=s=>BK.filter(b=>b.status===s).reduce((a,b)=>a+b.jumlah,0);
- $("#app").innerHTML=`<h2>${H}</h2><div class="grid"><div class="card stat"><b>${BK.length}</b><span>Total pesanan</span></div><div class="card stat"><b>${sum("baru")}</b><span>Peserta menunggu</span></div><div class="card stat"><b>${sum("ok")}</b><span>Peserta dikonfirmasi</span></div></div>
+ const cnt=s=>BK.filter(b=>b.status===s).length,nop=BK.filter(b=>b.status==="baru"&&!BKP[b.id]).length,un=b=>b.jenis==="hotel"?"kamar":b.jenis==="rumah"?"rumah":"orang";
+ $("#app").innerHTML=`<h2>${H}</h2><div class="grid"><div class="card stat"><b>${BK.length}</b><span>Total pesanan</span></div><div class="card stat"><b>${cnt("baru")}</b><span>Menunggu konfirmasi</span></div><div class="card stat"><b>${nop}</b><span>Belum ada bukti transfer</span></div><div class="card stat"><b>${cnt("ok")}</b><span>Dikonfirmasi</span></div></div>
  <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="g" onclick="bookingsPage()">Muat ulang</button>${BK.length?'<button class="g" onclick="bkXls()">Unduh Excel</button>':""}</p>
- <div class="card">${BK.length?`<table><tr><th>Kode</th><th>Kontingen</th><th>Penanggung jawab</th><th>Ketua kontingen</th><th>Penginapan</th><th>Peserta</th><th>Status</th><th></th></tr>${BK.map((b,i)=>`<tr><td><b>${esc(b.id.slice(0,6).toUpperCase())}</b><br><span class="mut">${bkTime(b.at)}</span></td><td>${esc(b.kontingen)}</td><td>${esc(b.pj)}</td><td>${esc(b.ketua)}</td><td>${esc(b.lodging)}${b.pesan?`<br><span class="mut">Pesan: ${esc(b.pesan)}</span>`:""}</td><td>${b.jumlah}</td><td><span class="tag">${BST[b.status]||""}</span></td><td>${b.status!=="ok"?`<button class="r" onclick="bkSet(${i},'ok')">Konfirmasi</button> `:""}${b.status!=="batal"?`<button class="g" onclick="bkSet(${i},'batal')">Tolak</button> `:""}<button class="g" onclick="bkSet(${i},null)">Hapus</button></td></tr>`).join("")}</table>`:'<div class="empty">Belum ada pesanan masuk.</div>'}</div>
- <p class="mut">Sisa tempat di halaman tamu berkurang setelah pesanan dikonfirmasi.</p>`}
-async function bkSet(i,st){const b=BK[i];if(st!=="ok"&&!confirm((st?"Tolak":"Hapus")+" pesanan "+b.kontingen+"?"))return;
+ ${BKPE?'<div class="note warn">Bukti transfer belum bisa dibaca. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.</div>':""}
+ <div class="card">${BK.length?`<div class="tw"><table><tr><th>Kode</th><th>Kontingen</th><th>Penginapan</th><th>Pesanan</th><th>Total</th><th>Bukti transfer</th><th>Status</th><th></th></tr>${BK.map((b,i)=>`<tr><td><b>${esc(b.id.slice(0,6).toUpperCase())}</b><br><span class="mut">${bkTime(b.at)}</span></td><td><b>${esc(b.kontingen)}</b><br><span class="mut">PJ ${esc(b.pj)}${b.hp?" · "+esc(b.hp):""}<br>Ketua ${esc(b.ketua)}</span></td><td>${esc(b.lodging)}${b.pesan?`<br><span class="mut">Pesan: ${esc(b.pesan)}</span>`:""}</td><td>${b.jumlah} ${un(b)}${b.malam?`<br><span class="mut">${b.malam} malam · ${b.orang} orang</span>`:""}</td><td>${b.total>0?rp(b.total):"-"}</td><td>${BKP[b.id]?`<button class="g" onclick="bkProof(${i})">Lihat bukti</button>`:'<span class="tag">Belum ada</span>'}</td><td><span class="tag">${BST[b.status]||""}</span></td><td>${b.status!=="ok"?`<button class="r" onclick="bkSet(${i},'ok')">Konfirmasi</button> `:""}${b.status!=="batal"?`<button class="g" onclick="bkSet(${i},'batal')">Tolak</button> `:""}<button class="g" onclick="bkSet(${i},null)">Hapus</button></td></tr>`).join("")}</table></div>`:'<div class="empty">Belum ada pesanan masuk.</div>'}</div>
+ <p class="mut">Sisa tempat di halaman tamu berkurang setelah pesanan dikonfirmasi. Periksa bukti transfer sebelum mengonfirmasi.</p>`}
+function bkProof(i){const b=BK[i],p=BKP[b.id];if(!p)return;const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)bkProofClose()};
+ m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">Bukti transfer · ${esc(b.id.slice(0,6).toUpperCase())}</b><button class="gx" onclick="bkProofClose()" aria-label="Tutup">×</button></div><div class="gdb"><p class="gnote"><b>${esc(b.kontingen)}</b> · ${esc(b.lodging)}<br>Total tagihan: ${b.total>0?rp(b.total):"-"}</p><img src="${esc(p.img)}" alt="Bukti transfer" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="gact"><button class="g" onclick="bkProofDel(${i})">Hapus bukti</button><a class="gbtn" style="flex:1;text-align:center" href="${esc(p.img)}" download="Bukti-transfer-${esc(b.id.slice(0,6).toUpperCase())}.jpg">Unduh</a><button class="r" onclick="bkProofClose()">Tutup</button></div></div></div>`}
+function bkProofClose(){const m=$("#cmodal");m.style.display="none";m.className="";m.onclick=null;m.innerHTML=""}
+async function bkProofDel(i){const b=BK[i];if(!confirm("Hapus bukti transfer ini? Kontingen bisa mengunggah ulang."))return;try{await CF.fs.collection(GPROOF).doc(b.id).delete();bkProofClose();bookingsPage()}catch(x){alert(gErr(x))}}
+async function bkSet(i,st){const b=BK[i];
+ if(st==="ok"&&!BKP[b.id]&&!confirm("Pesanan ini belum punya bukti transfer. Tetap dikonfirmasi?"))return;
+ if(st!=="ok"&&!confirm((st?"Tolak":"Hapus")+" pesanan "+b.kontingen+"?"))return;
  try{await CF.fs.runTransaction(async tx=>{const br=CF.fs.collection(GBOOK).doc(b.id),lr=CF.fs.collection(GLOD).doc(b.lodgingId),bs=await tx.get(br),ls=await tx.get(lr);if(!bs.exists)return;
    const cur=bs.data(),delta=(st==="ok"?cur.jumlah:0)-(cur.status==="ok"?cur.jumlah:0);
    if(st==="ok"&&!ls.exists)throw new Error("Penginapan ini sudah dihapus.");
-   if(ls.exists&&delta){const l=ls.data(),t=(l.terisi||0)+delta;if(delta>0&&t>l.kapasitas)throw new Error(`Kapasitas tidak cukup. Sisa ${l.kapasitas-(l.terisi||0)} orang, pesanan ${cur.jumlah} orang.`);tx.update(lr,{terisi:Math.max(0,t)})}
-   if(st)tx.update(br,{status:st});else tx.delete(br)});bookingsPage()}
+   if(ls.exists&&delta){const l=ls.data(),t=(l.terisi||0)+delta,u=gUnit(l);if(delta>0&&t>l.kapasitas)throw new Error(`Kapasitas tidak cukup. Sisa ${l.kapasitas-(l.terisi||0)} ${u}, pesanan ${cur.jumlah} ${u}.`);tx.update(lr,{terisi:Math.max(0,t)})}
+   if(st)tx.update(br,{status:st});else tx.delete(br)});
+  if(!st&&BKP[b.id])try{await CF.fs.collection(GPROOF).doc(b.id).delete()}catch(e){}
+  bookingsPage()}
  catch(x){alert(x.code?gErr(x):x.message)}}
-function bkXls(){const td=v=>`<td style="mso-number-format:'\\@'">${esc(v)}</td>`;
- const h=`<html><head><meta charset="utf-8"></head><body><h3>Pesanan Penginapan - ${esc(ev().name)}</h3><table border="1"><tr><th>Kode</th><th>Waktu</th><th>Kontingen</th><th>Penanggung jawab</th><th>Ketua kontingen</th><th>Penginapan</th><th>Pesan</th><th>Peserta</th><th>Status</th></tr>${BK.map(b=>`<tr>${td(b.id.slice(0,6).toUpperCase())}${td(bkTime(b.at))}${td(b.kontingen)}${td(b.pj)}${td(b.ketua)}${td(b.lodging)}${td(b.pesan||"")}<td>${Number(b.jumlah)}</td>${td(BST[b.status])}</tr>`).join("")}</table></body></html>`;
+function bkXls(){const td=v=>`<td style="mso-number-format:'\\@'">${esc(v)}</td>`,un=b=>b.jenis==="hotel"?"kamar":b.jenis==="rumah"?"rumah":"orang";
+ const h=`<html><head><meta charset="utf-8"></head><body><h3>Pesanan Penginapan - ${esc(ev().name)}</h3><table border="1"><tr><th>Kode</th><th>Waktu</th><th>Kontingen</th><th>Penanggung jawab</th><th>WhatsApp</th><th>Ketua kontingen</th><th>Penginapan</th><th>Jenis</th><th>Pesan</th><th>Jumlah</th><th>Satuan</th><th>Malam</th><th>Orang</th><th>Total tagihan</th><th>Bukti transfer</th><th>Status</th></tr>${BK.map(b=>`<tr>${td(b.id.slice(0,6).toUpperCase())}${td(bkTime(b.at))}${td(b.kontingen)}${td(b.pj)}${td(b.hp||"")}${td(b.ketua)}${td(b.lodging)}${td(b.jenis||"")}${td(b.pesan||"")}<td>${Number(b.jumlah)}</td>${td(un(b))}<td>${b.malam||""}</td><td>${b.orang||""}</td><td>${Number(b.total)||0}</td>${td(BKP[b.id]?"Ada":"Belum")}${td(BST[b.status])}</tr>`).join("")}</table></body></html>`;
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+h],{type:"application/vnd.ms-excel;charset=utf-8"}));a.download="Pesanan-penginapan.xls";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 IC.tamu='<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>';IC.guestpage='<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>';IC.lodging='<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>';IC.bookings='<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4"/><path d="m9 14 2 2 4-4"/>';
 
