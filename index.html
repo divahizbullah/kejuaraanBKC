@@ -2221,19 +2221,40 @@ function payCtx(src,i){const o=src==="or"?OR[i]:BK[i];return{o,col:src==="or"?GO
 function payDoc(o,lab){return{kontingen:o.kontingen,pj:o.pj,lodging:lab,kode:o.id.slice(0,6).toUpperCase(),total:Number(o.total)||0,pays:pyList(o)}}
 function payBtn(src,i,o){if(o.paid)return`<button class="g" onclick="payNota('${src}',${i})">Nota</button> `;return`<button class="r" onclick="payAdd('${src}',${i})">Catat pembayaran</button> `+(pyList(o).length?`<button class="g" onclick="payNota('${src}',${i})">Nota</button> `:"")}
 function payTag(o){const L=pyList(o);if(!L.length)return"";if(o.paid)return'<br><span class="tag">Lunas</span><br><span class="mut">Masuk '+rp(pySum(o))+'</span>';const got=pySum(o),tot=Number(o.total)||0;return'<br><span class="tag">DP '+rp(got)+'</span>'+(tot>0?'<br><span class="mut">Sisa '+rp(Math.max(0,tot-got))+'</span>':"")}
-async function payAdd(src,i){const{o,col,lab,redraw}=payCtx(src,i);if(o.paid){payNota(src,i);return}
- const L=pyList(o);if(!BKP[pfId(o.id,L.length+1)]&&!confirm("Belum ada bukti transfer untuk pembayaran ini. Tetap dicatat?"))return;
- const got=pySum(o),tot=Number(o.total)||0,sisa=tot>0?Math.max(0,tot-got):0;
- const v=prompt((L.length?"Pembayaran lanjutan":"Pembayaran pertama (DP atau lunas)")+" dari "+o.kontingen+"\nTotal tagihan: "+(tot>0?rp(tot):"belum ditetapkan")+"\nSudah diterima: "+rp(got)+(tot>0?"\nSisa: "+rp(sisa):"")+"\n\nJumlah yang diterima sekarang (Rp):",L.length&&sisa?sisa:"");
- if(v===null)return;const jml=Math.round(Number(String(v).replace(/\D/g,"")));if(!(jml>0)){alert("Jumlah tidak valid.");return}
- if(tot>0&&got+jml>tot&&!confirm("Jumlah ini melebihi sisa tagihan ("+rp(sisa)+"). Tetap dicatat?"))return;
- const lunas=tot>0?got+jml>=tot:confirm("Total tagihan belum ditetapkan.\nOK = catat sebagai PELUNASAN\nBatal = catat sebagai DP");
- const tgl=today(),code=o.id.slice(0,6).toUpperCase(),pay={jml,tgl,jenis:lunas?"lunas":"dp",no:(lunas?"NL/":"ND/")+tgl.slice(0,4)+"/"+code+"/"+(L.length+1)},pays=L.concat([pay]),upd={pays},paid=lunas?{jml:got+jml,tgl,noKw:pay.no}:null;
+var PYS=null;
+function pyVal(){return Number(((document.getElementById("pyj")||{}).value||"").replace(/\D/g,""))||0}
+function pyMoney(el){const d=el.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"").slice(0,12),pos=el.selectionStart||0,before=el.value.slice(0,pos).replace(/\D/g,"").length;
+ el.value=d?Number(d).toLocaleString("id-ID"):"";let n=0,c=0;for(;c<el.value.length&&n<before;c++)if(/\d/.test(el.value[c]))n++;try{el.setSelectionRange(c,c)}catch(e){}pyCheck()}
+function pyFill(){if(!PYS)return;$("#pyj").value=PYS.sisa.toLocaleString("id-ID");pyCheck()}
+function pyCheck(){if(!PYS)return;const t=$("#pyt");if(!t)return;const j=pyVal(),{tot,got,sisa}=PYS,w=$("#pyw"),ol=$("#pyol"),b=$("#pyb"),over=tot>0&&got+j>tot;
+ t.textContent=j>0?"Terbilang: "+terbilang(j)+" rupiah"+(tot>0?" · akan dicatat sebagai "+(got+j>=tot?"Pelunasan":"DP"):""):"";
+ ol.style.display=over?"flex":"none";w.textContent=over?"Jumlah ini melebihi sisa tagihan ("+rp(sisa)+") sebesar "+rp(got+j-tot)+".":"";
+ b.disabled=!(j>0)||(over&&!$("#pyo").checked)}
+function payAdd(src,i){const c=payCtx(src,i),o=c.o;if(o.paid){payNota(src,i);return}
+ const L=pyList(o),got=pySum(o),tot=Number(o.total)||0,sisa=tot>0?Math.max(0,tot-got):0,noProof=!BKP[pfId(o.id,L.length+1)];
+ PYS={src,i,L,got,tot,sisa};const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)bkProofClose()};
+ m.innerHTML=`<div class="gdlg" role="dialog" aria-modal="true" aria-labelledby="cmt"><div class="gdh"><b id="cmt">Catat pembayaran · ${esc(o.id.slice(0,6).toUpperCase())}</b><button class="gx" onclick="bkProofClose()" aria-label="Tutup">×</button></div><div class="gdb">
+ <p class="gnote"><b>${esc(o.kontingen)}</b> · ${esc(c.lab)}<br>Total tagihan: ${tot>0?rp(tot):"belum ditetapkan"}<br>Sudah diterima: ${rp(got)}${tot>0?"<br>Sisa: "+rp(sisa):""}</p>
+ ${noProof?'<p class="gerr" style="margin:6px 0">Belum ada bukti transfer untuk pembayaran ini. Pastikan dana sudah masuk sebelum dicatat.</p>':""}
+ <label for="pyj">${L.length?"Pembayaran lanjutan":"Pembayaran pertama (DP atau lunas)"}: jumlah diterima</label>
+ <div style="display:flex;align-items:center;gap:8px"><b style="font-size:18px">Rp</b><input id="pyj" inputmode="numeric" autocomplete="off" placeholder="0" style="font-size:22px;font-weight:700" value="${L.length&&sisa?sisa.toLocaleString("id-ID"):""}" oninput="pyMoney(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();if(!$('#pyb').disabled)payAddSave()}"></div>
+ ${sisa>0?`<button class="g" style="margin-top:6px" onclick="pyFill()">Isi sisa tagihan (${rp(sisa)})</button>`:""}
+ <p id="pyt" class="mut" style="margin:6px 0 0;min-height:1.3em"></p>
+ <label for="pyd">Tanggal diterima</label><input id="pyd" type="date" value="${today()}">
+ ${tot>0?"":`<label for="pyk">Dicatat sebagai</label><select id="pyk"><option value="dp">DP</option><option value="lunas">Pelunasan</option></select>`}
+ <p id="pyw" role="alert" class="gerr" style="margin:8px 0 0"></p>
+ <label id="pyol" style="display:none;flex-direction:row;gap:8px;align-items:center;color:var(--tx)"><input type="checkbox" id="pyo" onchange="pyCheck()" style="width:auto"> Tetap catat walau melebihi sisa tagihan</label>
+ <div class="gact"><button class="r" id="pyb" onclick="payAddSave()">Simpan pembayaran</button><button class="g" onclick="bkProofClose()">Batal</button></div></div></div>`;
+ pyCheck();setTimeout(()=>{const e=$("#pyj");if(e){e.focus();const n=e.value.length;try{e.setSelectionRange(n,n)}catch(x){}}},50)}
+async function payAddSave(){const S=PYS;if(!S)return;const{o,col,lab,redraw}=payCtx(S.src,S.i),j=pyVal(),{L,got,tot}=S;if(!(j>0))return;
+ const tgl=$("#pyd").value||today(),lunas=tot>0?got+j>=tot:$("#pyk").value==="lunas",code=o.id.slice(0,6).toUpperCase(),
+ pay={jml:j,tgl,jenis:lunas?"lunas":"dp",no:(lunas?"NL/":"ND/")+tgl.slice(0,4)+"/"+code+"/"+(L.length+1)},pays=L.concat([pay]),upd={pays},paid=lunas?{jml:got+j,tgl,noKw:pay.no}:null;
  if(paid)upd.paid=paid;
  const cd={ev:o.ev,bid:o.id,kontingen:o.kontingen,pj:o.pj,lodging:lab,total:tot,status:lunas?"lunas":"dp",pays,at:firebase.firestore.FieldValue.serverTimestamp()};if(paid)cd.paid=paid;
- try{await CF.fs.collection(col).doc(o.id).update(upd);await CF.fs.collection(GCODE).doc(code).set(cd)}catch(x){alert(x.code?gErr(x):x.message);return}
- o.pays=pays;if(paid)o.paid=paid;
- payPrint(src,i,pays.length-1);redraw();if(src==="or")pfArchive("or")}
+ const bt=$("#pyb");bt.disabled=true;bt.textContent="Menyimpan…";
+ try{await CF.fs.collection(col).doc(o.id).update(upd);await CF.fs.collection(GCODE).doc(code).set(cd)}
+ catch(x){bt.disabled=false;bt.textContent="Simpan pembayaran";$("#pyw").textContent=x.code?gErr(x):x.message;return}
+ o.pays=pays;if(paid)o.paid=paid;PYS=null;payPrint(S.src,S.i,pays.length-1);redraw();if(S.src==="or")pfArchive("or")}
 function payNota(src,i){const{o,lab}=payCtx(src,i),d=payDoc(o,lab),L=d.pays,got=pySum(o),lunas=!!o.paid,m=$("#cmodal");
  m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)bkProofClose()};
  m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">Pembayaran · ${esc(d.kode)}</b><button class="gx" onclick="bkProofClose()" aria-label="Tutup">×</button></div><div class="gdb"><p class="gnote"><b>${esc(o.kontingen)}</b> · ${esc(lab)}<br>Total tagihan: ${d.total>0?rp(d.total):"-"}<br>Sudah diterima: ${rp(got)}${lunas?" (LUNAS)":d.total>0?"<br>Sisa: "+rp(Math.max(0,d.total-got)):""}</p>${L.length?L.map((x,k)=>`<div class="gmine"><div><b>${esc(pyLabel(L,k))}</b> · ${rp(x.jml)}<br><span class="mut">${x.tgl?fdate(x.tgl):""} · ${esc(x.no||"")}</span></div><button class="g" onclick="payPrint('${src}',${i},${k})">Cetak nota</button></div>`).join(""):'<p class="mut">Belum ada pembayaran.</p>'}<div class="gact">${lunas?"":`<button class="r" onclick="bkProofClose();payAdd('${src}',${i})">Catat pembayaran</button>`}<button class="g" onclick="bkProofClose()">Tutup</button></div></div></div>`}
