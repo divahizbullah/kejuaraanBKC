@@ -280,9 +280,14 @@ button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:1
 .gkf{margin:0 0 20px;padding:22px 18px;border-radius:20px;text-align:center;color:#fff;background:radial-gradient(circle at 100% 0,#8f1420,#11151d 62%);box-shadow:0 10px 30px rgba(17,21,29,.22);scroll-margin-top:80px}#guest .gkf h3{margin:0 0 4px;color:#fff;font-size:28px}.gkf>p{margin:0 auto 16px;max-width:42ch;color:#cfd5e1}
 .gkf-in{display:flex;gap:10px;flex-wrap:wrap;max-width:520px;margin:0 auto}#guest .gkf-in input{flex:1;min-width:200px;margin:0;text-align:center;text-transform:uppercase;letter-spacing:.28em;font-size:22px;font-weight:800;border:2px dashed #f6c453;border-radius:14px;background:#fff;color:#11151d;padding:12px}#guest .gkf-in input::placeholder{color:#9aa3b5;font-size:16px}.gkf-in button{flex:1 0 140px;border-radius:14px;font-size:16px}
 #kfres:not(:empty){margin:14px auto 0;max-width:520px;background:#fff;color:var(--tx);border-radius:14px;padding:14px;text-align:left}
-.gws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}.gws article{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(17,21,29,.1);display:flex;flex-direction:column}
-.gws-f{position:relative;aspect-ratio:16/10;background:linear-gradient(135deg,#1d7a52,#1f56c4);display:grid;place-items:center;font-size:46px}.gws-f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.gws-f b{position:absolute;left:10px;bottom:10px;background:rgba(17,21,29,.85);color:#fff;border-radius:999px;padding:3px 11px;font-size:12.5px}
-.gws-b{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;overflow-wrap:anywhere}#guest .gws h3{margin:0}.gws p{margin:0;color:var(--mut);flex:1}
+.wsmap{display:block;width:100%;height:340px;border:0;border-radius:18px;background:#e9ecf2;margin:0 0 16px}.wsmap.sm{height:200px;margin:8px 0}
+.wsph{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0}.wsph figure{flex:0 0 100%;margin:0;scroll-snap-align:start;position:relative}.wsph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.wsph figcaption{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;font-size:11px;color:#fff;background:rgba(17,21,29,.65)}
+.wsitem{border-top:1px solid var(--line);padding:14px 0}.wsitem .wsph{margin:8px 0}.wsitem .wsph figure{flex-basis:220px}
+.wsact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:10px}
+.wshero{float:right;width:clamp(96px,24vw,260px);max-height:300px;object-fit:contain;margin:0 0 10px 12px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45))}
+.wsmk{display:flex;flex-wrap:wrap;gap:22px;align-items:center;justify-content:center;margin:28px 0}.wsmk img{width:min(100%,260px);max-height:320px;object-fit:contain}.wsmk div{flex:1 1 260px}.wsmk h2{font:800 clamp(28px,5vw,40px)/1.05 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 8px}
+@media(max-width:700px){.wshero{width:92px}.ghero .gfacts{clear:both}}
+.wsprev{display:block;max-width:220px;max-height:260px;object-fit:contain;margin:8px 0}.wsdash{width:76px;height:76px;object-fit:contain}
 </style>
 <style>.sheet{position:relative;z-index:0}.kjb{margin:0 0 5mm}.kjb svg{display:block;width:100%;height:auto}.kjad{margin:1.5mm 0 0;text-align:center;font-size:11px;line-height:1.35;white-space:pre-line}.kjwm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:60%;z-index:-1;pointer-events:none}</style></head>
 <body class="locked">
@@ -306,9 +311,9 @@ const CTYPES=["Pengurus","Panitia","Atlet","Kontingen","Dojo/Perguruan","Pelatih
 const ROM=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
 const DEF={fmt:"{no}/{kode}/KEJ/{romawi}/{tahun}",kode:"",pad:3,counter:{}};
 const TOP=[["dashboard","Dashboard"],["progress","Progres Persiapan"]];
-const GROUPS=[{k:"sek",t:"Kesekretariatan",s:"Sekretariat",items:[["letters","Buat Surat"],["contacts","Master Data"],["committee","Kepanitiaan"],["meetings","Agenda Rapat"],["proposal","Proposal"],["design","Desain"],["history","Riwayat Surat"]]},{k:"ben",t:"Kebendaharaan",s:"Bendahara",items:[["finance","Keuangan"]]},{k:"tamu",t:"Layanan Kontingen",s:"Kontingen",items:[["guestpage","Halaman Tamu"],["lodging","Penginapan"],["konsumsi","Konsumsi"],["transport","Transportasi"],["bookings","Pesanan Penginapan"],["orders","Pesanan Konsumsi & Transport"]]}];
+const GROUPS=[{k:"sek",t:"Kesekretariatan",s:"Sekretariat",items:[["letters","Buat Surat"],["contacts","Master Data"],["committee","Kepanitiaan"],["meetings","Agenda Rapat"],["proposal","Proposal"],["design","Desain"],["history","Riwayat Surat"]]},{k:"ben",t:"Kebendaharaan",s:"Bendahara",items:[["finance","Keuangan"]]},{k:"tamu",t:"Layanan Kontingen",s:"Kontingen",items:[["guestpage","Halaman Tamu"],["wisata","Wisata Sekitar"],["lodging","Penginapan"],["konsumsi","Konsumsi"],["transport","Transportasi"],["bookings","Pesanan Penginapan"],["orders","Pesanan Konsumsi & Transport"]]}];
 const GO=new Set();
-const SUB=[["events","Kejuaraan"],["kop","Kop Surat"],["numbering","Nomor Surat"],["signs","Tanda Tangan & Stempel"],["drive","Google Drive"],["users","Pengguna"],["database","Database"]];
+const SUB=[["events","Kejuaraan"],["kop","Kop Surat"],["numbering","Nomor Surat"],["signs","Tanda Tangan & Stempel"],["mascot","Maskot"],["drive","Google Drive"],["users","Pengguna"],["database","Database"]];
 let db={events:[],active:null,contacts:[],letters:[],cfg:{},com:[],meetings:[]};
 try{const s=localStorage.getItem("eams");if(s)db=JSON.parse(s)}catch(e){}
 db.com=db.com||[];db.meetings=db.meetings||[];
@@ -342,7 +347,7 @@ function toggleGrp(k){const m=matchMedia("(max-width:900px)").matches,w=document
  if(m){document.querySelectorAll("#nav .gw").forEach(x=>{x.classList.remove("open");x.querySelector(".gb").setAttribute("aria-expanded","false")});GO.clear();toggleMore(false)}
  w.classList.toggle("open",o);w.querySelector(".gb").setAttribute("aria-expanded",o);o?GO.add(k):GO.delete(k)}
 function route(){const h=nav();if(h!=="meetings"){MT=null;MV=null}if(!db.active&&!["events","users","database"].includes(h)){location.hash="events";return}
- ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,design:designPage,users:usersPage,meetings:meetPage,database:dbPage,guestpage:guestAdmin,lodging:lodgingPage,bookings:bookingsPage,konsumsi:()=>svcPage("konsumsi"),transport:()=>svcPage("transport"),orders:ordersPage}[h]||dashboard)()}
+ ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,design:designPage,users:usersPage,meetings:meetPage,database:dbPage,guestpage:guestAdmin,wisata:wisataPage,mascot:mascotPage,lodging:lodgingPage,bookings:bookingsPage,konsumsi:()=>svcPage("konsumsi"),transport:()=>svcPage("transport"),orders:ordersPage}[h]||dashboard)()}
 addEventListener("hashchange",route);
 new MutationObserver(()=>{document.querySelectorAll("#app table").forEach(t=>{const f=t.querySelector("tr");if(!f)return;const hs=[...f.children].map(x=>x.textContent.trim());t.querySelectorAll("tr").forEach(r=>[...r.children].forEach((c,i)=>{if(c.tagName==="TD"&&!c.hasAttribute("data-l")&&hs[i])c.setAttribute("data-l",hs[i])}))})}).observe($("#app"),{childList:true,subtree:true});
 
@@ -548,7 +553,7 @@ function dashboard(){const e=ev(),ls=db.letters.filter(l=>l.ev===db.active),cs=d
  $("#app").innerHTML=`<section class="hero" aria-label="Ringkasan kejuaraan">
  <div class="sb aka"><i>AKA</i><small>Menuju hari pelaksanaan</small>${days!==null&&days>=0?`<b data-count="${days}">${days}</b><span>hari lagi</span>`:`<b>${days===null?"-":"0"}</b><span>${days===null?"tanggal belum diisi":"acara selesai"}</span>`}</div>
  <div class="sb ao"><i>AO</i><small>Capaian persiapan</small>${a===null?`<b>-</b><span>belum ada pekerjaan</span>`:`<b data-count="${a}" data-suf="%">${a}%</b><span>${n&&n.t!==null?"target "+n.t+"% s.d. "+mShort(n.m):"belum ada target"}</span>`}</div>
- <div class="hinfo"><div class="htop">${e.logo?`<a class="elogo" href="#events" title="Ganti logo acara"><img src="${e.logo}" alt="Logo ${esc(e.name)}"></a>`:`<a class="elogo add" href="#events" title="Tambah logo acara">+ Logo acara</a>`}<div><h2>${esc(e.name)}</h2>${e.org?`<div class="mut" style="font-size:14px">${esc(e.org)}</div>`:""}</div></div><div class="hmeta"><div><span>Tempat</span><b>${esc(e.place||"-")}</b></div><div><span>Tanggal</span><b>${e.date?fdate(e.date):"-"}</b></div><div><span>Ketua</span><b>${esc(e.chair||"-")}</b></div><div><span>Sekretaris</span><b>${esc(e.sec||"-")}</b></div></div>${n&&a!==null?`<div><span class="bd" style="background:${n.c}">${n.st}</span> <span class="mut" style="font-size:13.5px">status bulan ini</span></div>`:""}</div></section>
+ <div class="hinfo"><div class="htop">${e.logo?`<a class="elogo" href="#events" title="Ganti logo acara"><img src="${e.logo}" alt="Logo ${esc(e.name)}"></a>`:`<a class="elogo add" href="#events" title="Tambah logo acara">+ Logo acara</a>`}${e.maskot&&e.maskot.img?`<a href="#mascot"><img class="wsdash" src="${esc(e.maskot.img)}" alt="Maskot"></a>`:""}<div><h2>${esc(e.name)}</h2>${e.org?`<div class="mut" style="font-size:14px">${esc(e.org)}</div>`:""}</div></div><div class="hmeta"><div><span>Tempat</span><b>${esc(e.place||"-")}</b></div><div><span>Tanggal</span><b>${e.date?fdate(e.date):"-"}</b></div><div><span>Ketua</span><b>${esc(e.chair||"-")}</b></div><div><span>Sekretaris</span><b>${esc(e.sec||"-")}</b></div></div>${n&&a!==null?`<div><span class="bd" style="background:${n.c}">${n.st}</span> <span class="mut" style="font-size:13.5px">status bulan ini</span></div>`:""}</div></section>
  <div class="qa"><a class="p" href="#letters">${ico("letters")}Buat surat</a><a href="#committee">${ico("committee")}Kelola panitia</a><a href="#proposal">${ico("proposal")}Proposal</a><a href="#progress">${ico("progress")}Update progres</a><a href="#contacts">${ico("contacts")}Master data</a></div>
  <div class="grid"><div class="card stat"><b>${db.events.length}</b><span>Total kejuaraan</span></div><div class="card stat"><b>${ls.length}</b><span>Surat dibuat</span></div><div class="card stat"><b>${ls.filter(l=>l.status==="Terkirim").length}</b><span>Surat terkirim</span></div><div class="card stat"><b>${cs.length}</b><span>Data master</span></div><div class="card stat"><b>${coms.length}</b><span>Anggota panitia</span></div></div>
  <div class="two" style="margin-bottom:16px"><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>Progres persiapan</b><a href="#progress">Lihat detail</a></div><div style="margin:8px 0 4px;font-size:14.5px">${a===null?"Belum ada pekerjaan tercatat.":`Capaian <b>${a}%</b>${n&&n.t!==null?` dari target <b>${n.t}%</b> s.d. ${mShort(n.m)}`:""}`}</div>${bar(a||0)}
@@ -665,9 +670,9 @@ async function upSig(k,f){if(!f)return;const e=ev();e.sig=e.sig||{};
 function rmSig(k){if(!confirm("Hapus gambar ini dari aplikasi? File di Google Drive tidak ikut terhapus."))return;delete ev().sig[k];save();signs()}
 
 /* ===== Google Drive via Google Apps Script (link App + link folder per menu) ===== */
-IC.design='<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h2a4 4 0 0 0 4-4 10 10 0 0 0-10-11z"/>';SH.design="Desain";
+IC.design='<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20 2 2 0 0 0 2-2v-1a2 2 0 0 1 2-2h2a4 4 0 0 0 4-4 10 10 0 0 0-10-11z"/>';SH.design="Desain";IC.wisata='<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>';IC.mascot='<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>';SH.wisata="Wisata";
 const DRV=()=>(db.drive=db.drive||{app:"",key:"",arsip:"",proposal:"",desain:"",penginapan:"",log:[]});
-const DRV_F=[["arsip","Folder Arsip","surat menyurat, daftar hadir, notulen, tanda tangan"],["proposal","Folder Proposal","proposal kegiatan"],["desain","Folder Desain","poster, banner, jersey, sertifikat, dan sejenisnya"],["penginapan","Folder Penginapan","foto penginapan untuk Halaman Tamu"]];
+const DRV_F=[["arsip","Folder Arsip","surat menyurat, daftar hadir, notulen, tanda tangan"],["proposal","Folder Proposal","proposal kegiatan"],["desain","Folder Desain","poster, banner, jersey, sertifikat, dan sejenisnya"],["penginapan","Folder Penginapan","foto penginapan untuk Halaman Tamu"],["maskot","Folder Maskot","gambar maskot acara"]];
 const dfId=u=>{u=String(u||"").trim();const m=u.match(/\/folders\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/);return m?m[1]:(/^[\w-]{20,}$/.test(u)?u:"")};
 const dfUrl=k=>{const i=dfId(DRV()[k]);return i?"https://drive.google.com/drive/folders/"+i:""};
 const dfLabel=k=>(DRV_F.find(x=>x[0]===k)||[0,k])[1].replace("Folder ","");
@@ -746,10 +751,10 @@ function drivePage(){const d=DRV(),lg=d.log||[],
  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="g" onclick="drvTest()">Tes koneksi</button><span id="dtest" class="mut"></span></div></div>
  <div class="card"><b>Link folder per menu</b><p class="mut" style="margin:4px 0 4px">Buka folder di Google Drive, salin link dari address bar, lalu tempel di sini.</p>
  ${DRV_F.map(([k,t,s])=>`<label for="df_${k}">${t} <span class="mut">— ${s}</span></label><div style="display:flex;gap:8px"><input id="df_${k}" value="${esc(d[k]||"")}" placeholder="https://drive.google.com/drive/folders/..." onchange="drvSet('${k}',this.value.trim())">${dfUrl(k)?`<button class="g" onclick="window.open('${dfUrl(k)}','_blank','noopener')">Buka</button>`:""}</div><div style="font-size:13px;margin-top:2px">${stt(k)}</div>`).join("")}
- <p class="mut" style="margin:12px 0 0">Penggunaan: <b>Arsip</b> untuk Buat Surat, daftar hadir, notulen, dan tanda tangan (tombol “Simpan ke Drive” di jendela cetak). <b>Proposal</b> untuk menu Proposal. <b>Desain</b> untuk menu Desain. <b>Penginapan</b> untuk foto penginapan yang tampil di Halaman Tamu (otomatis dibuka untuk siapa saja yang memiliki link).</p></div>
+ <p class="mut" style="margin:12px 0 0">Penggunaan: <b>Arsip</b> untuk Buat Surat, daftar hadir, notulen, dan tanda tangan (tombol “Simpan ke Drive” di jendela cetak). <b>Proposal</b> untuk menu Proposal. <b>Desain</b> untuk menu Desain. <b>Penginapan</b> untuk foto penginapan yang tampil di Halaman Tamu (otomatis dibuka untuk siapa saja yang memiliki link). <b>Maskot</b> untuk menu Pengaturan › Maskot.</p></div>
  <div class="card"><b>Unggah berkas manual</b><p class="mut" style="margin:4px 0 8px">Misalnya PDF surat bertanda tangan hasil pindai. Maks. 15 MB.</p><div class="row"><div><label for="dmk">Folder tujuan</label><select id="dmk">${DRV_F.map(([k])=>`<option value="${k}">${dfLabel(k)}</option>`).join("")}</select></div><div><label for="dmf">Berkas</label><input id="dmf" type="file" onchange="drvUp(this)"></div></div><p id="dmst" class="mut" style="margin:8px 0 0"></p></div>
  <div class="card"><b>Riwayat unggahan</b>${lg.length?`<div class="tw"><table><tr><th>Berkas</th><th>Folder</th><th>Tanggal</th></tr>${lg.map(x=>`<tr><td>${/^https:\/\//.test(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)}</td><td>${esc(dfLabel(x.k))}</td><td>${esc(fdate(x.at))}</td></tr>`).join("")}</table></div>`:'<div class="empty">Belum ada unggahan.</div>'}</div>
- <div class="card"><b>Kode Apps Script</b><p class="mut" style="margin:4px 0 8px">Buat sekali saja. Satu script melayani ketiga folder.</p>
+ <div class="card"><b>Kode Apps Script</b><p class="mut" style="margin:4px 0 8px">Buat sekali saja. Satu script melayani semua folder.</p>
  <ol class="mut" style="margin:0 0 10px;padding-left:20px"><li>Buka script.google.com, klik <b>Proyek baru</b>.</li><li>Hapus isi file Code.gs, tempel kode di bawah, lalu simpan.</li><li>Klik <b>Deploy › Deployment baru › Jenis: Aplikasi web</b>. Eksekusi sebagai: <b>Saya</b>. Yang memiliki akses: <b>Siapa saja</b>.</li><li>Izinkan akses Google Drive saat diminta, lalu salin <b>URL aplikasi web</b> (berakhiran /exec) ke kolom Link App di atas.</li><li>Jika kode diubah, buat <b>Deployment baru</b> lagi agar perubahan berlaku. Jika Anda sudah memasang kode versi lama, ganti dengan kode ini agar fitur kirim PDF ke WhatsApp berfungsi.</li></ol>
  <button class="g" onclick="drvCopy()">Salin kode</button><pre style="background:#f1f3f8;border-radius:10px;padding:12px;overflow:auto;max-height:320px;font-size:12.5px;margin:10px 0 0">${esc(GAS_CODE)}</pre>
  <p class="mut" style="margin:10px 0 0">Catatan: pengaturan di halaman ini ikut tersimpan di database aplikasi. Folder harus bisa diakses oleh akun Google pemilik script.</p></div>`}
@@ -1422,6 +1427,98 @@ const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GPROOF=
 var G={info:null,lod:[],svc:[],err:"",preview:false,sel:"",busy:false,m:null},LG={list:[],id:null,photos:[]},BK=[];
 const gErr=e=>e&&e.code==="permission-denied"?"Akses ditolak database. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.":fbErr(e);
 const gPrice=x=>{const T=gTypes(x);if(T){const p=T.map(t=>+t.harga||0).filter(h=>h>0);return p.length?(Math.min(...p)!==Math.max(...p)?"Mulai ":"")+rp(Math.min(...p))+" / "+x.satuan:"Hubungi panitia"}return x.harga>0?rp(x.harga)+" / "+x.satuan:"Hubungi panitia"};
+/* ===== Maskot & Wisata Sekitar ===== */
+const WSK={wisata:["Tempat wisata",["tourist_attraction","amusement_park","zoo","aquarium","museum","park"]],kuliner:["Kuliner",["restaurant","cafe"]],belanja:["Belanja",["shopping_mall"]],ibadah:["Tempat ibadah",["mosque","church","hindu_temple"]]};
+const WS={res:[],pt:null,busy:false},WSPH={};
+const gExtra=()=>({wisata:ev().wisata||[],maskot:ev().maskot||null,gkey:db.gkey||""});
+async function gSyncPub(){try{if(!CF||!CF.user)return"Tersimpan di perangkat ini. Masuk ke database lalu buka Halaman Tamu dan klik Terbitkan.";
+ const s=await CF.fs.doc(GPUB).get();if(!s.exists||s.data().ev!==db.active)return"Tersimpan. Akan tampil setelah kejuaraan ini diterbitkan di Halaman Tamu.";
+ await CF.fs.doc(GPUB).update(gExtra());return"✓ Tersimpan dan sudah tampil di Halaman Tamu."}catch(x){return"Tersimpan di perangkat ini, tetapi gagal memperbarui Halaman Tamu: "+gErr(x)}}
+async function wsSave(){save();const t=await gSyncPub(),e=$("#wsst");if(e)e.textContent=t}
+/* foto Google Maps diambil langsung saat tampil (tidak disalin), lengkap dengan nama pemotretnya */
+async function wsApi(url,key,mask,body){const r=await fetch("https://places.googleapis.com/v1/"+url,{method:body?"POST":"GET",headers:{"X-Goog-Api-Key":key,"X-Goog-FieldMask":mask,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined}),j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error((j.error&&j.error.message)||"Google menolak permintaan ("+r.status+")");return j}
+async function wsGPhotos(el,pid,key){try{const p=WSPH[pid]||(WSPH[pid]=wsApi("places/"+encodeURIComponent(pid),key,"photos"));
+ const f=((await p).photos||[]).slice(0,4);if(!f.length)return;
+ el.innerHTML=f.map(x=>{const u="https://places.googleapis.com/v1/"+x.name+"/media?maxWidthPx=800&key="+encodeURIComponent(key),by=(x.authorAttributions||[]).map(a=>a.displayName).join(", ");return `<figure><img loading="lazy" src="${esc(u)}" alt="Foto tempat" onerror="this.parentNode.remove()"><figcaption>${by?"Foto: "+esc(by)+" · ":""}Google Maps</figcaption></figure>`}).join("")}catch(x){delete WSPH[pid];el.innerHTML=""}}
+function wsFill(root,key){if(!key)return;const els=root.querySelectorAll("[data-pid]");
+ if(!window.IntersectionObserver){els.forEach(e=>wsGPhotos(e,e.dataset.pid,key));return}
+ const o=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){o.unobserve(x.target);wsGPhotos(x.target,x.target.dataset.pid,key)}}),{rootMargin:"300px"});els.forEach(e=>o.observe(e))}
+function wsPhotoBox(s){const f=s.foto||[];return f.length?`<div class="wsph">${f.map(u=>`<figure><img loading="lazy" src="${esc(u)}" alt="Foto ${esc(s.nama)}" onerror="this.parentNode.remove()"></figure>`).join("")}</div>`:s.pid?`<div class="wsph" data-pid="${esc(s.pid)}"></div>`:""}
+const wsQ=s=>s.lat!=null&&!s.pid?s.lat+","+s.lng:(s.nama+" "+(s.alamat||"")).trim();
+const wsEmbed=q=>"https://maps.google.com/maps?q="+encodeURIComponent(q)+"&z=15&hl=id&output=embed";
+const wsOpen=s=>gMapLink(s.maps)||"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(wsQ(s))+(s.pid?"&query_place_id="+encodeURIComponent(s.pid):"");
+function wsRoute(s,v){return "https://www.google.com/maps/dir/?api=1"+(v?"&origin="+v.lat+","+v.lng:"")+"&destination="+encodeURIComponent(s.lat!=null?s.lat+","+s.lng:wsQ(s))+(s.pid?"&destination_place_id="+encodeURIComponent(s.pid):"")}
+const wsKm=(s,v)=>v&&s.lat!=null?gKm(v.lat,v.lng,s.lat,s.lng).toFixed(1).replace(".",",")+" km dari venue":"";
+
+/* ---------- Halaman tamu ---------- */
+function gWisataHtml(i){const L=i.wisata||[];if(!L.length)return"";const v=gVenuePt(i);
+ return `<div class="gsh" id="gwisata"><h2>Wisata &amp; tempat menarik dekat venue</h2></div>
+ <iframe id="wsmap" class="wsmap" title="Peta ${esc(L[0].nama)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${esc(wsEmbed(wsQ(L[0])))}"></iframe>
+ <div class="glist">${L.map((s,n)=>`<article class="gcard">${wsPhotoBox(s)}<div class="gbody"><h3>${esc(s.nama)}</h3><p class="mut">${[WSK[s.kat]?WSK[s.kat][0]:"",wsKm(s,v),s.rating?"★ "+s.rating+" di Google":""].filter(Boolean).map(esc).join(" · ")}</p>${s.alamat?`<p class="mut">${esc(s.alamat)}</p>`:""}${s.ket?`<p class="gtx">${esc(s.ket)}</p>`:""}
+ <div class="wsact"><button class="g" onclick="wsShow(${n})">Lihat di peta</button><a class="gbtn" href="${esc(wsRoute(s,v))}" target="_blank" rel="noopener">Rute</a><a href="${esc(wsOpen(s))}" target="_blank" rel="noopener">Buka Google Maps</a></div></div></article>`).join("")}</div>`}
+function wsShow(n){const s=(G.info.wisata||[])[n],m=$("#wsmap");if(!s||!m)return;m.src=wsEmbed(wsQ(s));m.title="Peta "+s.nama;m.scrollIntoView({behavior:"smooth",block:"center"})}
+function gMaskotHtml(i){const m=i.maskot;if(!m||!m.img)return"";return `<section class="wsmk" id="gmaskot"><img src="${esc(m.img)}" alt="Maskot ${esc(m.nama||i.name)}" onerror="this.closest('section').remove()"><div><h2>${m.nama?"Kenalkan, "+esc(m.nama):"Maskot acara"}</h2>${m.ket?`<p class="gtx">${esc(m.ket)}</p>`:""}</div></section>`}
+
+/* ---------- Panitia: Wisata Sekitar ---------- */
+async function wisataPage(){const e=ev();e.wisata=e.wisata||[];
+ if(!WS.pt||WS.ev!==e.id){WS.ev=e.id;WS.res=[];WS.pt="";try{const s=await CF.fs.doc(GPUB).get(),i=s.exists?s.data():null;if(i&&i.ev===e.id){const p=gVenuePt(i);if(p)WS.pt=p.lat+", "+p.lng}}catch(x){}}
+ if(location.hash!=="#wisata")return;wsDraw()}
+function wsDraw(){const e=ev(),L=e.wisata,p=gMapInfo(e.wpt||WS.pt),v=p.lat!=null?p:null,near=encodeURIComponent("tempat wisata dekat "+(v?v.lat+","+v.lng:e.place||""));
+ $("#app").innerHTML=`<h2>Wisata Sekitar</h2><p class="mut">Daftar ini tampil di Halaman Tamu sebagai informasi untuk kontingen. <span id="wsst"></span></p>
+ <div class="card"><b>Cari dari Google Maps</b>
+ <label for="wskey">Google Maps API key (Places API New)</label><input id="wskey" value="${esc(db.gkey||"")}" autocomplete="off" onchange="db.gkey=this.value.trim();wsSave().then(wsDraw)">
+ <p class="mut" style="font-size:13px;margin:4px 0 8px">Diperlukan untuk pencarian dan foto otomatis. Buat di Google Cloud Console, aktifkan <b>Places API (New)</b> dan penagihan. Key ini ikut terbaca di Halaman Tamu, jadi batasi ke alamat situs Anda (HTTP referrer), ke Places API (New) saja, dan pasang batas kuota harian.</p>
+ <div class="row"><div style="flex:2"><label for="wsc">Titik venue (link Google Maps atau koordinat)</label><input id="wsc" value="${esc(e.wpt||WS.pt||"")}" placeholder="-6.5971, 106.8060" onchange="ev().wpt=this.value.trim();save();wsDraw()"></div>
+ <div><label for="wsk">Kategori</label><select id="wsk">${Object.entries(WSK).map(([k,x])=>`<option value="${k}">${x[0]}</option>`).join("")}</select></div><div><label for="wsr">Radius</label><select id="wsr"><option value="3000">3 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option><option value="25000">25 km</option></select></div></div>
+ <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 0"><button class="r" onclick="wsSearch()">Cari tempat terdekat</button><a href="https://www.google.com/maps/search/${near}" target="_blank" rel="noopener">Cari manual di Google Maps</a></p>
+ <div id="wsres">${wsResHtml()}</div></div>
+ <div class="card"><b>Tambah manual (tanpa API key)</b>
+ <div class="row"><div><label for="wsn">Nama tempat</label><input id="wsn" maxlength="100"></div><div><label for="wsm">Link Google Maps atau koordinat</label><input id="wsm"></div></div>
+ <label for="wsa">Alamat (opsional)</label><input id="wsa" maxlength="200"><p style="margin:12px 0 0"><button class="g" onclick="wsAddManual()">Tambahkan tempat</button></p></div>
+ <div class="card"><b>Ditampilkan ke kontingen (${L.length}/12)</b>${L.length?L.map((s,n)=>`<div class="wsitem"><b>${n+1}. ${esc(s.nama)}</b> <span class="mut">${esc(wsKm(s,v))}</span><div class="mut" style="font-size:13px">${esc(s.alamat||"")}</div>
+ ${wsPhotoBox(s)}<iframe class="wsmap sm" title="Peta ${esc(s.nama)}" loading="lazy" src="${esc(wsEmbed(wsQ(s)))}"></iframe>
+ <label for="wsd${n}">Keterangan untuk kontingen</label><textarea id="wsd${n}" maxlength="400" onchange="ev().wisata[${n}].ket=this.value.trim();wsSave()">${esc(s.ket||"")}</textarea>
+ <label for="wsf${n}">Foto sendiri (maks. 4, menggantikan foto Google, disimpan di folder Penginapan)</label><input id="wsf${n}" type="file" accept="image/*" multiple onchange="wsUpload(this,'${s.id}')">
+ <p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0">${(s.foto||[]).length?`<button class="g" onclick="ev().wisata[${n}].foto=[];wsSave().then(wsDraw)">Hapus foto sendiri</button>`:""}<button class="g" onclick="wsDel(${n})">Hapus tempat</button></p></div>`).join(""):'<div class="empty">Belum ada tempat. Cari atau tambahkan di atas.</div>'}</div>`;
+ wsFill($("#app"),db.gkey)}
+function wsResHtml(){return WS.res.map((r,n)=>{const has=ev().wisata.some(s=>s.pid===r.pid);return `<div class="wsitem"><b>${esc(r.nama)}</b> <span class="mut">${r.rating?"★ "+r.rating:""}</span><div class="mut" style="font-size:13px">${esc(r.alamat)}</div>${wsPhotoBox(r)}<button class="g" ${has?"disabled":""} onclick="wsPick(${n})">${has?"Sudah ditambahkan":"Tambahkan"}</button></div>`}).join("")}
+async function wsSearch(){if(WS.busy)return;const key=db.gkey,c=gMapInfo($("#wsc").value),box=$("#wsres"),k=$("#wsk").value;
+ if(!key){alert("Isi Google Maps API key dulu, atau gunakan Tambah manual.");return}if(c.lat==null){alert("Isi titik venue dengan koordinat atau link Google Maps yang lengkap.");return}
+ WS.busy=true;box.innerHTML='<p class="mut">Mencari…</p>';
+ try{const j=await wsApi("places:searchNearby",key,"places.id,places.displayName,places.formattedAddress,places.location,places.rating",{includedTypes:WSK[k][1],maxResultCount:10,languageCode:"id",locationRestriction:{circle:{center:{latitude:c.lat,longitude:c.lng},radius:Number($("#wsr").value)}}});
+  WS.res=(j.places||[]).map(x=>({pid:x.id,kat:k,nama:(x.displayName||{}).text||"",alamat:x.formattedAddress||"",lat:x.location?x.location.latitude:null,lng:x.location?x.location.longitude:null,rating:x.rating||null}));
+  box.innerHTML=wsResHtml()||'<p class="mut">Tidak ada hasil. Perbesar radius.</p>';wsFill(box,key)}
+ catch(x){box.innerHTML=`<div class="note warn">Pencarian gagal: ${esc(x.message)}</div>`}
+ WS.busy=false}
+function wsAdd(s){const L=ev().wisata;if(L.length>=12){alert("Maksimal 12 tempat.");return false}L.push(Object.assign({id:uid(),ket:"",foto:[],maps:""},s));wsSave();return true}
+function wsPick(n){if(wsAdd(WS.res[n]))wsDraw()}
+function wsAddManual(){const nama=$("#wsn").value.trim(),t=$("#wsm").value.trim(),m=gMapInfo(t);if(!nama){alert("Isi nama tempat.");return}if(t&&!m.link&&m.lat==null){alert("Link Google Maps atau koordinat tidak dikenali.");return}
+ if(wsAdd({nama,alamat:$("#wsa").value.trim(),kat:"wisata",maps:m.link,lat:m.approx?null:m.lat,lng:m.approx?null:m.lng,pid:"",rating:null}))wsDraw()}
+function wsDel(n){if(!confirm("Hapus tempat ini dari daftar?"))return;ev().wisata.splice(n,1);wsSave();wsDraw()}
+async function wsUpload(inp,id){const files=[...inp.files];inp.value="";const s=ev().wisata.find(x=>x.id===id);if(!s)return;
+ if(!driveOK("penginapan")){alert("Atur link folder Penginapan di Pengaturan › Google Drive dulu.");return}
+ for(const f of files){if((s.foto=s.foto||[]).length>=4){alert("Maksimal 4 foto.");break}
+  try{$("#wsst").textContent="Mengunggah "+f.name+"…";const blob=await(await fetch(await gImg(f,1600,900000))).blob(),r=await driveSend("penginapan",{name:"Wisata - "+s.nama+" - "+Date.now()+".jpg",mime:"image/jpeg",data:await blobB64(blob),share:true});drvLog("penginapan",r);s.foto.push("https://drive.google.com/thumbnail?id="+r.id+"&sz=w1400")}catch(x){alert(x.message)}}
+ save();wsDraw();wsSave()}
+
+/* ---------- Pengaturan: Maskot ---------- */
+function mascotPage(){const e=ev(),m=e.maskot||{},ok=driveOK("maskot");
+ $("#app").innerHTML=`<h2>Pengaturan › Maskot</h2><div class="card">
+ ${ok?`<p class="mut">Gambar disimpan ke <a href="${esc(dfUrl("maskot"))}" target="_blank" rel="noopener">folder Maskot di Google Drive</a>.</p>`:'<div class="note warn">Folder Maskot belum diatur. Buat folder di Google Drive, lalu tempel linknya di <a href="#drive">Pengaturan › Google Drive</a>.</div>'}
+ ${m.img?`<img class="wsprev" src="${esc(m.img)}" alt="Maskot saat ini">`:'<div class="empty">Belum ada maskot. Bagian maskot belum tampil di Halaman Tamu.</div>'}
+ <label for="mkf">Gambar maskot (PNG latar transparan paling bagus)</label><input id="mkf" type="file" accept="image/png,image/jpeg,image/webp" onchange="mascotUp(this)" ${ok?"":"disabled"}>
+ <label for="mkn">Nama maskot</label><input id="mkn" maxlength="60" value="${esc(m.nama||"")}" onchange="mascotSet('nama',this.value.trim())">
+ <label for="mkk">Cerita singkat maskot</label><textarea id="mkk" maxlength="600" onchange="mascotSet('ket',this.value.trim())">${esc(m.ket||"")}</textarea>
+ <p id="wsst" class="mut"></p>${m.img?'<button class="g" onclick="mascotDel()">Hapus maskot</button>':""}</div>`}
+function mascotSet(k,v){const e=ev();e.maskot=e.maskot||{};e.maskot[k]=v;wsSave()}
+function mascotPng(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error("Gambar tidak bisa diproses.")),"image/png")};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error("File bukan gambar yang didukung."))};i.src=u})}
+async function mascotUp(inp){const f=inp.files[0];inp.value="";if(!f)return;const e=ev();
+ try{$("#wsst").textContent="Mengunggah maskot ke Google Drive…";const r=await driveSend("maskot",{name:"Maskot - "+(e.name||"acara")+" - "+Date.now()+".png",mime:"image/png",data:await blobB64(await mascotPng(f)),share:true});drvLog("maskot",r);
+  e.maskot=e.maskot||{};e.maskot.img="https://drive.google.com/thumbnail?id="+r.id+"&sz=w1000";save();mascotPage();wsSave();
+  if(r.shared===false)alert("Gambar tersimpan, tetapi Google tidak mengizinkan link publik. Maskot mungkin tidak tampil bagi tamu.")}catch(x){$("#wsst").textContent="";alert(driveErr(x))}}
+function mascotDel(){if(!confirm("Hapus maskot dari aplikasi? File di Google Drive tidak ikut terhapus."))return;delete ev().maskot;mascotPage();wsSave()}
+
 /* ===== Peta: titik penginapan dan venue ===== */
 var GV={photos:[],n:[],j:[]};
 function gMapLink(u){try{const a=new URL(String(u||"").trim());const h=a.hostname.toLowerCase();return a.protocol==="https:"&&(/(^|\.)google\.[a-z.]+$/.test(h)||h==="goo.gl"||h==="maps.app.goo.gl"||h==="g.co")?a.href:""}catch(e){return""}}
@@ -1587,25 +1684,13 @@ function guestBack(){guestHide();route()}
 async function guestLoad(){const el=$("#guest");el.innerHTML='<div class="gload">Memuat informasi acara…</div>';G.err="";G.info=null;G.lod=[];G.svc=[];
  try{const s=await CF.fs.doc(GPUB).get();if(s.exists){G.info=s.data();G.lod=await gLodList(G.info.ev);try{G.svc=await gSvcList(G.info.ev)}catch(e2){G.svc=[]}}}catch(e){G.err=e.code==="permission-denied"?"Halaman acara belum dibuka oleh panitia.":fbErr(e)}
  if(document.body.classList.contains("guest")){guestDraw();gWatch();gMineCheck()}}
-function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc||i.proposal],["gnomor","Nomor",i.nomor||(i.nfoto||[]).length],["gjadwal","Jadwal",i.jadwal||(i.jfoto||[]).length],["gvenue","Venue",gHasVenue(i)],["gkonf","Konfirmasi",1],["ginap","Penginapan",1],["gkonsumsi","Konsumsi",1],["gtrans","Transportasi",1],["gwisata","Wisata",gHasVenue(i)||(i.wisata||[]).length],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)]].filter(x=>x[2]):[];
+function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc||i.proposal],["gnomor","Nomor",i.nomor||(i.nfoto||[]).length],["gjadwal","Jadwal",i.jadwal||(i.jfoto||[]).length],["gvenue","Venue",gHasVenue(i)],["gwisata","Wisata",(i.wisata||[]).length],["gmaskot","Maskot",i.maskot&&i.maskot.img],["gkonf","Konfirmasi",1],["ginap","Penginapan",1],["gkonsumsi","Konsumsi",1],["gtrans","Transportasi",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)]].filter(x=>x[2]):[];
  return `<header class="gbar"><div class="gbi"><div class="mark" aria-hidden="true"><img src="${APPLOGO}" alt=""></div><b class="gname">${esc(i?i.name:"Karate Event")}</b>${G.preview?`<button class="r" onclick="guestBack()">Kembali ke panel</button>`:`<button class="g" onclick="guestLogin()">Masuk panitia</button>`}${l.length?`<nav class="gnav" aria-label="Menu halaman">${l.map(x=>`<a href="#${x[0]}" onclick="gGo('${x[0]}');return false">${x[1]}</a>`).join("")}</nav>`:""}</div></header>`}
 function guestLogin(){CF.gate=false;fbGate()}
 const gGo=id=>$("#"+id).scrollIntoView({behavior:"smooth"});
 function gAboutHtml(i){const p=i.proposal,d=String(i.desc||"").trim();if(!d&&!p)return"";
  const par=d.split(/\n\s*\n|\r?\n/).map(x=>x.trim()).filter(Boolean),head=par.slice(0,2),rest=par.slice(2),P=a=>a.map(t=>`<p>${esc(t)}</p>`).join("");
  return `<section class="gab" id="gtentang"><div class="gab-h"><h2>Tentang acara</h2><div>${i.date?`<span>📅 ${fdate(i.date)}</span>`:""}${i.place?`<span>📍 ${esc(i.place)}</span>`:""}</div></div>${d?`<div class="gab-b">${P(head)}${rest.length?`<details><summary></summary>${P(rest)}</details>`:""}</div>`:""}${p?`<div class="gab-p" id="gprop"><span aria-hidden="true">📄</span><div><b>${esc(p.name)}</b><small>Proposal kegiatan · diperbarui ${fdate(p.at)}</small></div>${p.link?`<a class="gbtn" href="${esc(gDirect(p.link))}" target="_blank" rel="noopener">Unduh proposal</a>`:'<button class="r" id="gdl" onclick="gDownload()">Unduh proposal</button>'}</div>`:""}</section>`}
-function gWisataHtml(i){const l=(i.wisata||[]).filter(w=>w&&w.nama),v=gVenuePt(i);if(!l.length&&!gHasVenue(i))return"";
- const at=v?v.lat+","+v.lng:(i.place||"")+" "+(i.valamat||""),cari="https://www.google.com/maps/search/"+encodeURIComponent("tempat wisata dekat "+at.trim());
- return `<div class="gsh" id="gwisata"><h2>Wisata dekat venue</h2></div><p class="mut" style="margin:-4px 0 14px">Referensi untuk kontingen di sela atau setelah pertandingan.</p>${l.length?`<div class="gws">${l.map(w=>{const p=gPt(w.maps,null,null),km=String(w.jarak||"").trim()||(p&&v?gKm(p.lat,p.lng,v.lat,v.lng).toFixed(1).replace(".",","):""),link=gMapLink(w.maps)||"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p?p.lat+","+p.lng:w.nama);
-  return `<article><div class="gws-f"><span aria-hidden="true">🏞️</span>${w.foto?`<img loading="lazy" src="${esc(w.foto)}" alt="Foto ${esc(w.nama)}" onerror="this.remove()">`:""}${km?`<b>±${esc(km)} km dari venue</b>`:""}</div><div class="gws-b"><h3>${esc(w.nama)}</h3>${w.ket?`<p>${esc(w.ket)}</p>`:""}<a class="gbtn" href="${esc(link)}" target="_blank" rel="noopener">Lihat di peta</a></div></article>`}).join("")}</div>`:""}<p style="margin:14px 0 0"><a class="gbtn" href="${esc(cari)}" target="_blank" rel="noopener">Cari wisata lain di sekitar venue</a></p>`}
-/* panitia: daftar tempat wisata */
-function gWisDraw(){const e=$("#gwis");if(!e)return;const f=(k,n,l,v,ph)=>`<div><label for="gw_${n}${k}">${l}</label><input id="gw_${n}${k}" value="${esc(v||"")}" placeholder="${ph}" oninput="G.wis[${k}].${n}=this.value"></div>`;
- e.innerHTML=G.wis.map((w,k)=>`<div class="ltr"><div class="row">${f(k,"nama","Nama tempat",w.nama,"Nama tempat wisata")}${f(k,"jarak","Jarak (km, opsional)",w.jarak,"Contoh: 3,5")}</div>${f(k,"ket","Keterangan singkat",w.ket,"Daya tarik, jam buka, atau tiket")}${f(k,"maps","Link Google Maps",w.maps,"Tempel link atau koordinat")}<label for="gw_f${k}">Foto (folder Desain di Drive)</label><input id="gw_f${k}" type="file" accept="image/*" onchange="gWisFoto(this,${k})">${w.foto?`<img class="lthumb" src="${esc(w.foto)}" alt="">`:""}<p style="margin:8px 0 0"><button type="button" class="g" onclick="G.wis.splice(${k},1);gWisDraw()">Hapus tempat ini</button></p></div>`).join("")}
-function gWisAdd(){if(G.wis.length>=12){alert("Maksimal 12 tempat.");return}G.wis.push({nama:"",jarak:"",ket:"",maps:"",foto:""});gWisDraw()}
-async function gWisFoto(inp,k){const f=inp.files[0],w=G.wis[k];if(!f||!w)return;
- if(!driveOK("desain")){alert("Link App atau link folder Desain belum diatur di Pengaturan › Google Drive.");inp.value="";return}
- inp.disabled=true;try{const jpg=await gImg(f,1200,500000),blob=await(await fetch(jpg)).blob(),r=await driveSend("desain",{name:"Wisata - "+(w.nama||"tempat")+" - "+Date.now()+".jpg",mime:"image/jpeg",data:await blobB64(blob),share:true});
-  drvLog("desain",r);w.foto="https://drive.google.com/thumbnail?id="+r.id+"&sz=w1200";if(r.shared===false)alert("Foto tersimpan, tetapi link publik tidak diizinkan akun Google. Foto mungkin tidak tampil bagi tamu.")}catch(x){alert(driveErr(x))}gWisDraw()}
 function gLodGrid(){return G.lod.some(x=>gSisa(x)>0)?`<div class="glist">${G.lod.map((x,n)=>{const s=gSisa(x),f=x.foto||[],cls=!s?"full":s<=5?"low":"ok";if(!s)return"";return `<article class="gcard">
    <button class="gmain" onclick="gOpen(${n})" aria-label="Lihat foto dan pesan ${esc(x.nama)}">${f.length?`<img loading="lazy" decoding="async" src="${esc(f[0])}" alt="Foto ${esc(x.nama)}" onerror="this.remove()">`:""}<span class="gnone">${f.length?"":"Belum ada foto"}</span><span class="gpill">${esc(gPrice(x))}</span>${f.length>1?`<span class="gcnt">${f.length} foto</span>`:""}</button>
    <div class="gbody"><h3>${esc(x.nama)}</h3>${x.alamat?`<p class="mut">${esc(x.alamat)}</p>`:""}
@@ -1618,19 +1703,20 @@ function guestDraw(){const el=$("#guest"),i=G.info;
  tx=(id,t,v)=>v?`<section class="card" ${id?`id="${id}"`:""}><h3>${t}</h3><div class="gtx">${esc(v)}</div></section>`:"";
  el.innerHTML=guestTop()+`
  <section class="ghero">${i.banner?`<img class="gbg" src="${esc(i.banner)}" alt="">`:""}<div class="gshade"></div><div class="gwrap">
+  ${i.maskot&&i.maskot.img?`<img class="wshero" src="${esc(i.maskot.img)}" alt="Maskot ${esc(i.maskot.nama||"")}" onerror="this.remove()">`:""}
   ${i.logo?`<img class="glogo" src="${esc(i.logo)}" alt="Logo acara">`:""}
   <h1>${esc(i.name)}</h1>${i.org?`<p class="gorg">${esc(i.org)}</p>`:""}
   <div class="gfacts"><div><span>Tanggal</span><b>${i.date?fdate(i.date):"Segera diumumkan"}</b></div><div><span>Venue</span><b>${esc(i.place||"Segera diumumkan")}</b></div>${days!==null&&days>0?`<div><span>Hitung mundur</span><b>${days} hari lagi</b></div>`:days===0?`<div><span>Hitung mundur</span><b>Hari ini</b></div>`:""}</div>
   <div class="gcta"><button class="r" onclick="gGo('glayanan')">Pesan layanan kontingen</button>${p?`<button class="g" onclick="gGo('gprop')">Unduh proposal</button>`:""}</div>
  </div></section>
  <div class="gwrap">
-  ${gMenuHtml()}${gAboutHtml(i)}${gNomorHtml(i)}${gJadHtml(i)}${gVenueHtml(i)}
+  ${gMenuHtml()}${gAboutHtml(i)}${gMaskotHtml(i)}${gNomorHtml(i)}${gJadHtml(i)}${gVenueHtml(i)}${gWisataHtml(i)}
   <div class="gsh" id="ginap"><h2>Penginapan dari panitia</h2></div>${gPicHtml("lodging")}
   <div id="glodw">${gLodGrid()}</div>
-  ${gSvcSection("konsumsi")}${gSvcSection("transport")}${gWisataHtml(i)}
+  ${gSvcSection("konsumsi")}${gSvcSection("transport")}
   ${gPicSection()}${i.kontak||wa?`<div class="gsh"><h2>Hubungi panitia</h2></div><section class="card" id="gkontak">${i.kontak?`<div class="gtx">${esc(i.kontak)}</div>`:""}${wa?`<p style="margin:${i.kontak?"14px":"0"} 0 0"><a class="gwa" href="${wa}" target="_blank" rel="noopener">Chat WhatsApp ${esc(i.wa)}</a></p>`:""}</section>`:""}
  </div>
- <footer class="gfoot">${esc(i.name)}${i.org?" · "+esc(i.org):""}</footer>`;gMineDraw();gVenueMap()}
+ <footer class="gfoot">${esc(i.name)}${i.org?" · "+esc(i.org):""}</footer>`;gVenueMap();wsFill(el,i.gkey)}
 
 /* ---------- Pemesanan: foto → pesan → formulir → bukti pemesanan & bukti transfer ---------- */
 const GMK="eams_mybk";
@@ -1839,7 +1925,6 @@ async function guestAdmin(){const H="Halaman Tamu";if(!gNeed(H))return;const e=e
   <label style="margin-top:16px"><b>Tempat acara (venue)</b></label><p class="mut" style="margin:0 0 6px">Nama venue diambil dari Pengaturan › Kejuaraan. Isi alamat, titik peta, dan foto gedung agar kontingen mudah menemukan lokasi dan menilai jarak penginapan.</p>
   <div class="row"><div><label for="gva">Alamat lengkap venue (opsional)</label><input id="gva" maxlength="200" value="${esc(d.valamat||"")}"></div><div><label for="gvm">Titik venue di Google Maps</label><input id="gvm" placeholder="Link Google Maps atau koordinat" value="${esc(d.vmaps||(d.vlat!=null&&d.vlng!=null?d.vlat+", "+d.vlng:""))}" oninput="gMapHint('gvm','gvmi')"></div></div><p class="mut" id="gvmi" style="margin:4px 0 0"></p>
   <label for="gvf">Foto gedung / venue (maks. 6) <span class="mut">— disimpan di Google Drive, folder Penginapan</span></label>${driveOK("penginapan")?"":'<div class="note warn">Link App atau link folder Penginapan belum diatur. <a href="#drive">Atur di Pengaturan › Google Drive</a>.</div>'}<input id="gvf" type="file" accept="image/*" multiple onchange="gvPhotos(this)"><div id="gvprev" class="lprev"></div>
-  <label style="margin-top:16px"><b>Tempat wisata dekat venue</b></label><p class="mut" style="margin:0 0 6px">Tampil di halaman tamu setelah diterbitkan. Jarak dihitung otomatis jika dikosongkan dan link peta berisi koordinat.</p><div id="gwis"></div><p style="margin:8px 0 0"><button type="button" class="g" onclick="gWisAdd()">+ Tambah tempat wisata</button></p>
   <label style="margin-top:16px"><b>PIC konfirmasi per layanan</b></label><p class="mut" style="margin:0 0 6px">Tamu diarahkan ke kontak ini untuk konfirmasi dan kendala tiap layanan. Jika kosong, dipakai nomor umum di bawah.</p>${["lodging","konsumsi","transport"].map((k,n)=>{const p=(d.pic||{})[k]||{};return `<div class="row"><div><label for="gp${n}n">PIC ${PICN[k]} (nama)</label><input id="gp${n}n" maxlength="60" value="${esc(p.nama||"")}"></div><div><label for="gp${n}w">WhatsApp PIC ${PICN[k]}</label><input id="gp${n}w" inputmode="tel" placeholder="08…" value="${esc(p.wa||"")}"></div></div>`}).join("")}<div class="row"><div><label for="gw">Nomor WhatsApp umum panitia (cadangan)</label><input id="gw" inputmode="tel" value="${esc(d.wa||"")}" placeholder="08…"></div><div><label for="gfoto">Foto sampul (opsional)</label><input id="gfoto" type="file" accept="image/*"></div></div>
   ${d.banner?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gfotox">Hapus foto sampul yang sekarang</label>`:""}
   <p style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0"><button class="r" id="gpb" onclick="guestPublish()">Terbitkan</button><button class="g" onclick="guestShow(true)">Lihat halaman tamu</button></p></div>
@@ -1848,14 +1933,14 @@ async function guestAdmin(){const H="Halaman Tamu";if(!gNeed(H))return;const e=e
   <label for="gph">Pilih berkas proposal</label><select id="gph" onchange="gPropPick(this.value)">${G.files.map((f,k)=>`<option value="${k}" ${p&&p.link&&gDrive(p.link)===gDrive(f.link)?"selected":""}>${esc(f.name)} (${esc(f.kind)}, ${fdate(f.at)})${f.shared===false?" - belum publik":""}</option>`).join("")}</select>
   <label for="gpn">Nama proposal yang tampil</label><input id="gpn" maxlength="100" value="${esc(p&&p.link?p.name:G.files[0].name.replace(/\.[a-z0-9]{2,5}$/i,""))}">
   <p style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0"><button class="r" onclick="gPropSave()">Bagikan proposal</button>${p?'<button class="g" onclick="gPropRemove()">Berhenti membagikan</button>':""}</p>
-  <p class="mut" style="margin:10px 0 0">Siapa pun yang membuka halaman tamu bisa mengunduh berkas ini. Periksa dulu rincian anggaran dan data pribadi di dalamnya. Berkas yang diunggah dari menu Proposal otomatis dibuka untuk siapa saja yang memiliki link; berkas lama yang bertanda "belum publik" sebaiknya diunggah ulang.</p>`:`<p class="mut" style="margin:0">Belum ada berkas di menu <a href="#proposal">Proposal</a>. Susun atau unggah proposal di sana (tombol Unggah ke Google Drive), lalu kembali ke sini untuk membagikannya ke tamu.</p>`}</div>`;G.wis=same?(d.wisata||[]).map(w=>Object.assign({},w)):[];gWisDraw();gvPrev();gdPrev("n");gdPrev("j");gMapHint("gvm","gvmi")}
+  <p class="mut" style="margin:10px 0 0">Siapa pun yang membuka halaman tamu bisa mengunduh berkas ini. Periksa dulu rincian anggaran dan data pribadi di dalamnya. Berkas yang diunggah dari menu Proposal otomatis dibuka untuk siapa saja yang memiliki link; berkas lama yang bertanda "belum publik" sebaiknya diunggah ulang.</p>`:`<p class="mut" style="margin:0">Belum ada berkas di menu <a href="#proposal">Proposal</a>. Susun atau unggah proposal di sana (tombol Unggah ke Google Drive), lalu kembali ke sini untuk membagikannya ke tamu.</p>`}</div>`;gvPrev();gdPrev("n");gdPrev("j");gMapHint("gvm","gvmi")}
 async function guestPublish(){const e=ev(),b=$("#gpb"),old=G.cur,same=old&&old.ev===e.id,v=i=>$("#"+i).value.trim();
  if(!v("gd")){alert("Isi penjelasan acara.");return}const vi=gMapInfo(v("gvm"));if(v("gvm")&&!vi.link&&vi.lat==null){alert("Titik venue di Google Maps tidak dikenali. Tempel link Google Maps (https) atau koordinat seperti -6.2088, 106.8456.");return}const vp=gVenuePt({vmaps:vi.link,vlat:vi.lat,vlng:vi.lng});
  if(!vp&&!confirm("Titik tempat acara belum berisi koordinat (link pendek atau kosong), jadi bintang merah tidak akan tampil di peta. Tetap terbitkan?"))return;
  b.disabled=true;b.textContent="Menerbitkan…";
  try{const f=$("#gfoto").files[0];let banner=same?old.banner||"":"";if($("#gfotox")&&$("#gfotox").checked)banner="";if(f)banner=await gImg(f,1400,350000);
   const logo=e.logo&&e.logo.length<350000?e.logo:"";
-  await CF.fs.doc(GPUB).set({ev:e.id,vmaps:vi.link,vlat:vi.lat,vlng:vi.lng,valamat:v("gva"),vfoto:GV.photos.slice(),nfoto:GV.n.slice(),jfoto:GV.j.slice(),wisata:(G.wis||[]).filter(w=>w.nama&&w.nama.trim()),name:e.name||"",org:e.org||"",date:e.date||"",place:e.place||"",logo,banner,desc:v("gd"),nomor:v("gn"),jadwal:v("gj"),kontak:v("gk"),rekening:v("gr"),wa:v("gw"),pic:Object.fromEntries(["lodging","konsumsi","transport"].map((k,n)=>[k,{nama:v("gp"+n+"n"),wa:v("gp"+n+"w")}])),proposal:same?old.proposal||null:null});
+  await CF.fs.doc(GPUB).set({ev:e.id,vmaps:vi.link,vlat:vi.lat,vlng:vi.lng,valamat:v("gva"),vfoto:GV.photos.slice(),nfoto:GV.n.slice(),jfoto:GV.j.slice(),name:e.name||"",org:e.org||"",date:e.date||"",place:e.place||"",logo,banner,desc:v("gd"),nomor:v("gn"),jadwal:v("gj"),kontak:v("gk"),rekening:v("gr"),wa:v("gw"),pic:Object.fromEntries(["lodging","konsumsi","transport"].map((k,n)=>[k,{nama:v("gp"+n+"n"),wa:v("gp"+n+"w")}])),proposal:same?old.proposal||null:null,...gExtra()});
   if(old&&!same&&old.proposal)await gPropClean(old.proposal);fbNote("Halaman tamu diterbitkan");
   try{const bad=(await gLodList(e.id)).filter(l=>{const h=gPt(l.maps,l.lat,l.lng);return!h||gSamePt(h,vp)}).map(l=>"• "+l.nama+(gPt(l.maps,l.lat,l.lng)?" (titiknya sama dengan tempat acara)":" (belum ada koordinat)"));
    if(bad.length)alert("Periksa titik hotel berikut di menu Penginapan:\n"+bad.join("\n"))}catch(x){}
