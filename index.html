@@ -282,6 +282,8 @@ button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:1
 #kfres:not(:empty){margin:14px auto 0;max-width:520px;background:#fff;color:var(--tx);border-radius:14px;padding:14px;text-align:left}
 .wsmap{display:block;width:100%;height:340px;border:0;border-radius:18px;background:#e9ecf2;margin:0 0 16px}.wsmap.sm{height:200px;margin:8px 0}
 .wsph{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0}.wsph figure{flex:0 0 100%;margin:0;scroll-snap-align:start;position:relative}.wsph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.wsph figcaption{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;font-size:11px;color:#fff;background:rgba(17,21,29,.65)}
+.wslist{display:grid;gap:16px;margin-bottom:16px}#guest .wsrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.wsleft{position:relative;min-width:0;min-height:220px;background:#e9ecf2}.wsleft::before{content:"Belum ada foto";position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}.wsleft .wsph{position:absolute;inset:0}.wsleft .wsph figure{height:100%}.wsleft .wsph img{height:100%;aspect-ratio:auto}
+@media(max-width:640px){#guest .wsrow{grid-template-columns:minmax(0,1fr)}.wsleft{aspect-ratio:4/3;min-height:0}}
 .wsitem{border-top:1px solid var(--line);padding:14px 0}.wsitem .wsph{margin:8px 0}.wsitem .wsph figure{flex-basis:220px}
 .wsact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:10px}
 .wshero{float:right;width:clamp(96px,24vw,260px);max-height:300px;object-fit:contain;margin:0 0 10px 12px;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45))}
@@ -1444,7 +1446,7 @@ async function wsGPhotos(el,pid,key){try{const p=WSPH[pid]||(WSPH[pid]=wsApi("pl
 function wsFill(root,key){if(!key)return;const els=root.querySelectorAll("[data-pid]");
  if(!window.IntersectionObserver){els.forEach(e=>wsGPhotos(e,e.dataset.pid,key));return}
  const o=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){o.unobserve(x.target);wsGPhotos(x.target,x.target.dataset.pid,key)}}),{rootMargin:"300px"});els.forEach(e=>o.observe(e))}
-function wsPhotoBox(s){const f=s.foto||[];return f.length?`<div class="wsph">${f.map(u=>`<figure><img loading="lazy" src="${esc(u)}" alt="Foto ${esc(s.nama)}" onerror="this.parentNode.remove()"></figure>`).join("")}</div>`:s.pid?`<div class="wsph" data-pid="${esc(s.pid)}"></div>`:""}
+function wsPhotoBox(s){const f=(s.foto||[]).map(u=>`<figure><img loading="lazy" src="${esc(u)}" alt="Foto ${esc(s.nama)}" onerror="this.parentNode.remove()"></figure>`).join("");return f||s.pid?`<div class="wsph"${s.pid?` data-pid="${esc(s.pid)}"`:""}>${f}</div>`:""}
 const wsQ=s=>s.lat!=null&&!s.pid?s.lat+","+s.lng:(s.nama+" "+(s.alamat||"")).trim();
 const wsEmbed=q=>"https://maps.google.com/maps?q="+encodeURIComponent(q)+"&z=15&hl=id&output=embed";
 const wsOpen=s=>gMapLink(s.maps)||"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(wsQ(s))+(s.pid?"&query_place_id="+encodeURIComponent(s.pid):"");
@@ -1455,7 +1457,7 @@ const wsKm=(s,v)=>v&&s.lat!=null?gKm(v.lat,v.lng,s.lat,s.lng).toFixed(1).replace
 function gWisataHtml(i){const L=i.wisata||[];if(!L.length)return"";const v=gVenuePt(i);
  return `<div class="gsh" id="gwisata"><h2>Wisata &amp; tempat menarik dekat venue</h2></div>
  <iframe id="wsmap" class="wsmap" title="Peta ${esc(L[0].nama)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${esc(wsEmbed(wsQ(L[0])))}"></iframe>
- <div class="glist">${L.map((s,n)=>`<article class="gcard">${wsPhotoBox(s)}<div class="gbody"><h3>${esc(s.nama)}</h3><p class="mut">${[WSK[s.kat]?WSK[s.kat][0]:"",wsKm(s,v),s.rating?"★ "+s.rating+" di Google":""].filter(Boolean).map(esc).join(" · ")}</p>${s.alamat?`<p class="mut">${esc(s.alamat)}</p>`:""}${s.ket?`<p class="gtx">${esc(s.ket)}</p>`:""}
+ <div class="wslist">${L.map((s,n)=>`<article class="gcard wsrow"><div class="wsleft">${wsPhotoBox(s)}</div><div class="gbody"><h3>${esc(s.nama)}</h3><p class="mut">${[WSK[s.kat]?WSK[s.kat][0]:"",wsKm(s,v),s.rating?"★ "+s.rating+" di Google":""].filter(Boolean).map(esc).join(" · ")}</p>${s.alamat?`<p class="mut">${esc(s.alamat)}</p>`:""}${s.ket?`<p class="gtx">${esc(s.ket)}</p>`:""}
  <div class="wsact"><button class="g" onclick="wsShow(${n})">Lihat di peta</button><a class="gbtn" href="${esc(wsRoute(s,v))}" target="_blank" rel="noopener">Rute</a><a href="${esc(wsOpen(s))}" target="_blank" rel="noopener">Buka Google Maps</a></div></div></article>`).join("")}</div>`}
 function wsShow(n){const s=(G.info.wisata||[])[n],m=$("#wsmap");if(!s||!m)return;m.src=wsEmbed(wsQ(s));m.title="Peta "+s.nama;m.scrollIntoView({behavior:"smooth",block:"center"})}
 function gMaskotHtml(i){const m=i.maskot;if(!m||!m.img)return"";return `<section class="wsmk" id="gmaskot"><img src="${esc(m.img)}" alt="Maskot ${esc(m.nama||i.name)}" onerror="this.closest('section').remove()"><div><h2>${m.nama?"Kenalkan, "+esc(m.nama):"Maskot acara"}</h2>${m.ket?`<p class="gtx">${esc(m.ket)}</p>`:""}</div></section>`}
@@ -1479,8 +1481,8 @@ function wsDraw(){const e=ev(),L=e.wisata,p=gMapInfo(e.wpt||WS.pt),v=p.lat!=null
  <div class="card"><b>Ditampilkan ke kontingen (${L.length}/12)</b>${L.length?L.map((s,n)=>`<div class="wsitem"><b>${n+1}. ${esc(s.nama)}</b> <span class="mut">${esc(wsKm(s,v))}</span><div class="mut" style="font-size:13px">${esc(s.alamat||"")}</div>
  ${wsPhotoBox(s)}<iframe class="wsmap sm" title="Peta ${esc(s.nama)}" loading="lazy" src="${esc(wsEmbed(wsQ(s)))}"></iframe>
  <label for="wsd${n}">Keterangan untuk kontingen</label><textarea id="wsd${n}" maxlength="400" onchange="ev().wisata[${n}].ket=this.value.trim();wsSave()">${esc(s.ket||"")}</textarea>
- <label for="wsf${n}">Foto sendiri (maks. 4, menggantikan foto Google, disimpan di folder Penginapan)</label><input id="wsf${n}" type="file" accept="image/*" multiple onchange="wsUpload(this,'${s.id}')">
- <p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0">${(s.foto||[]).length?`<button class="g" onclick="ev().wisata[${n}].foto=[];wsSave().then(wsDraw)">Hapus foto sendiri</button>`:""}<button class="g" onclick="wsDel(${n})">Hapus tempat</button></p></div>`).join(""):'<div class="empty">Belum ada tempat. Cari atau tambahkan di atas.</div>'}</div>`;
+ <label for="wsf${n}">Foto cadangan (maks. 4, dipakai bila foto Google Maps tidak ada, disimpan di folder Penginapan)</label><input id="wsf${n}" type="file" accept="image/*" multiple onchange="wsUpload(this,'${s.id}')">
+ <p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0">${(s.foto||[]).length?`<button class="g" onclick="ev().wisata[${n}].foto=[];wsSave().then(wsDraw)">Hapus foto cadangan</button>`:""}<button class="g" onclick="wsDel(${n})">Hapus tempat</button></p></div>`).join(""):'<div class="empty">Belum ada tempat. Cari atau tambahkan di atas.</div>'}</div>`;
  wsFill($("#app"),db.gkey)}
 function wsResHtml(){return WS.res.map((r,n)=>{const has=ev().wisata.some(s=>s.pid===r.pid);return `<div class="wsitem"><b>${esc(r.nama)}</b> <span class="mut">${r.rating?"★ "+r.rating:""}</span><div class="mut" style="font-size:13px">${esc(r.alamat)}</div>${wsPhotoBox(r)}<button class="g" ${has?"disabled":""} onclick="wsPick(${n})">${has?"Sudah ditambahkan":"Tambahkan"}</button></div>`}).join("")}
 async function wsSearch(){if(WS.busy)return;const key=db.gkey,c=gMapInfo($("#wsc").value),box=$("#wsres"),k=$("#wsk").value;
@@ -1684,7 +1686,7 @@ function guestBack(){guestHide();route()}
 async function guestLoad(){const el=$("#guest");el.innerHTML='<div class="gload">Memuat informasi acara…</div>';G.err="";G.info=null;G.lod=[];G.svc=[];
  try{const s=await CF.fs.doc(GPUB).get();if(s.exists){G.info=s.data();G.lod=await gLodList(G.info.ev);try{G.svc=await gSvcList(G.info.ev)}catch(e2){G.svc=[]}}}catch(e){G.err=e.code==="permission-denied"?"Halaman acara belum dibuka oleh panitia.":fbErr(e)}
  if(document.body.classList.contains("guest")){guestDraw();gWatch();gMineCheck()}}
-function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc||i.proposal],["gnomor","Nomor",i.nomor||(i.nfoto||[]).length],["gjadwal","Jadwal",i.jadwal||(i.jfoto||[]).length],["gvenue","Venue",gHasVenue(i)],["gwisata","Wisata",(i.wisata||[]).length],["gmaskot","Maskot",i.maskot&&i.maskot.img],["gkonf","Konfirmasi",1],["ginap","Penginapan",1],["gkonsumsi","Konsumsi",1],["gtrans","Transportasi",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)]].filter(x=>x[2]):[];
+function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc||i.proposal],["gnomor","Nomor",i.nomor||(i.nfoto||[]).length],["gjadwal","Jadwal",i.jadwal||(i.jfoto||[]).length],["gvenue","Venue",gHasVenue(i)],["gmaskot","Maskot",i.maskot&&i.maskot.img],["gkonf","Konfirmasi",1],["ginap","Penginapan",1],["gkonsumsi","Konsumsi",1],["gtrans","Transportasi",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)],["gwisata","Wisata",(i.wisata||[]).length]].filter(x=>x[2]):[];
  return `<header class="gbar"><div class="gbi"><div class="mark" aria-hidden="true"><img src="${APPLOGO}" alt=""></div><b class="gname">${esc(i?i.name:"Karate Event")}</b>${G.preview?`<button class="r" onclick="guestBack()">Kembali ke panel</button>`:`<button class="g" onclick="guestLogin()">Masuk panitia</button>`}${l.length?`<nav class="gnav" aria-label="Menu halaman">${l.map(x=>`<a href="#${x[0]}" onclick="gGo('${x[0]}');return false">${x[1]}</a>`).join("")}</nav>`:""}</div></header>`}
 function guestLogin(){CF.gate=false;fbGate()}
 const gGo=id=>$("#"+id).scrollIntoView({behavior:"smooth"});
@@ -1710,11 +1712,12 @@ function guestDraw(){const el=$("#guest"),i=G.info;
   <div class="gcta"><button class="r" onclick="gGo('glayanan')">Pesan layanan kontingen</button>${p?`<button class="g" onclick="gGo('gprop')">Unduh proposal</button>`:""}</div>
  </div></section>
  <div class="gwrap">
-  ${gMenuHtml()}${gAboutHtml(i)}${gMaskotHtml(i)}${gNomorHtml(i)}${gJadHtml(i)}${gVenueHtml(i)}${gWisataHtml(i)}
+  ${gMenuHtml()}${gAboutHtml(i)}${gMaskotHtml(i)}${gNomorHtml(i)}${gJadHtml(i)}${gVenueHtml(i)}
   <div class="gsh" id="ginap"><h2>Penginapan dari panitia</h2></div>${gPicHtml("lodging")}
   <div id="glodw">${gLodGrid()}</div>
   ${gSvcSection("konsumsi")}${gSvcSection("transport")}
   ${gPicSection()}${i.kontak||wa?`<div class="gsh"><h2>Hubungi panitia</h2></div><section class="card" id="gkontak">${i.kontak?`<div class="gtx">${esc(i.kontak)}</div>`:""}${wa?`<p style="margin:${i.kontak?"14px":"0"} 0 0"><a class="gwa" href="${wa}" target="_blank" rel="noopener">Chat WhatsApp ${esc(i.wa)}</a></p>`:""}</section>`:""}
+  ${gWisataHtml(i)}
  </div>
  <footer class="gfoot">${esc(i.name)}${i.org?" · "+esc(i.org):""}</footer>`;gVenueMap();wsFill(el,i.gkey)}
 
