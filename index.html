@@ -1561,6 +1561,9 @@ function gWatch(){gUnwatch();if(!G.info)return;G.unsub=CF.fs.collection(GLOD).wh
 function gUnwatch(){if(G.unsub){G.unsub();G.unsub=null}}
 async function gCodeSync(id,st){try{const r=CF.fs.collection(GCODE).doc(id.slice(0,6).toUpperCase()),s=await r.get();if(!s.exists||s.data().bid!==id)return;
  if(st===null)await r.delete();else if(s.data().status!=="lunas")await r.update({status:st==="batal"?"batal":"baru"})}catch(e){alert("Pesanan sudah diubah, tetapi kode pemesanannya gagal diperbarui: "+gErr(e))}}
+async function gCodeOrphan(k,bid){if(!CF.user||!bid)return false;
+ try{const[a,b]=await Promise.all([GBOOK,GORD].map(c=>CF.fs.collection(c).doc(bid).get()));if(a.exists||b.exists)return false}catch(e){return false}
+ try{await CF.fs.collection(GCODE).doc(k).delete()}catch(e){}return true}
 async function gMineCheck(){const gone=[];for(const x of gMine()){if(!G.info||x.ev!==G.info.ev)continue;
   try{const s=await CF.fs.collection(GCODE).doc(x.kode).get();if(!s.exists||s.data().bid!==x.id)gone.push(x.id)}catch(e){if(e.code==="permission-denied")gone.push(x.id)}}
  if(!gone.length)return;try{localStorage.setItem(GMK,JSON.stringify(gMine().filter(x=>!gone.includes(x.id))))}catch(e){}gMineDraw()}
@@ -1938,7 +1941,7 @@ async function gKfCheck(){const k=(($("#kfk")||{}).value||(G.kf&&G.kf.d&&G.kf.d.
  if(!k){G.kf={msg:"Ketik kode pemesanan Anda dulu."};gKfDraw();return}
  r.textContent="Memeriksa…";
  try{const s=await CF.fs.collection(GCODE).doc(k).get();
-  if(!s.exists||(G.info&&s.data().ev!==G.info.ev)){G.kf={msg:"Kode tidak terdaftar."};gMineCheck()}
+  if(!s.exists||(G.info&&s.data().ev!==G.info.ev)||await gCodeOrphan(k,s.data().bid)){G.kf={msg:"Kode tidak terdaftar."};gMineCheck()}
   else{const d=Object.assign({kode:k},s.data()),mine=gMine().find(x=>x.kode===k);G.kf={d,sent:!!(mine&&mine.proof)||(G.kf&&G.kf.d&&G.kf.d.kode===k&&G.kf.sent)}}}
  catch(x){G.kf={msg:x.code==="permission-denied"?"Kode tidak terdaftar.":gErr(x)};gMineCheck()}gKfDraw()}
 async function gKfSend(){const K=G.kf;if(!K||!K.d||G.busy)return;const f=($("#kff")||{files:[]}).files[0],er=$("#kfx"),b=$("#kfb");
