@@ -1453,7 +1453,14 @@ function gStep(k){const M=G.m;if(!M||G.busy)return;
 const gMaks=x=>Math.max(x.muat||0,x.maks||0);
 function gOrder(x){const n=id=>Math.max(0,Math.floor(Number(($("#"+id)||{}).value)||0)),j=gJenis(x),orang=n("bkn"),malam=j==="lama"?1:n("bkm"),units=j==="hotel"?n("bku"):j==="rumah"?1:orang,std=j==="hotel"&&x.muat?units*x.muat:0,cap=j==="hotel"&&x.muat?units*gMaks(x):0,extra=std?Math.max(0,orang-std):0,ebTot=extra*(Number(x.ebHarga)||0)*malam,base=j==="lama"?0:gTotal(x,units,malam,orang);return{j,orang,malam,units,std,cap,extra,ebTot,total:base>0?base+ebTot:0}}
 function gRoom(){const M=G.m,x=M&&G.lod[M.n];if(x&&x.muat&&!M.man){const k=Math.max(0,Math.floor(Number(($("#bku")||{}).value)||0));$("#bkn").value=k?k*x.muat:""}gCalc()}
-function gCalc(){const M=G.m,t=$("#gtot");if(!M||!t||M.n<0)return;const x=G.lod[M.n],r=gOrder(x);t.innerHTML=(r.total>0?`Total tagihan: <b>${rp(r.total)}</b><span class="mut"> · ${r.units} ${gUnit(x)}${r.j==="lama"?"":" × "+r.malam+" malam"}</span>`:`Total tagihan akan diinformasikan panitia.`)+(r.extra>0?`<br><span class="mut">Termasuk ${r.extra} extra bed${x.ebHarga>0?" × "+rp(x.ebHarga)+" × "+r.malam+" malam = "+rp(r.ebTot):""}.</span>`:"")+(r.std?`<br><span class="mut">Kapasitas standar ${r.std} orang${r.cap>r.std?", maksimal "+r.cap+" orang dengan extra bed":""}.</span>`:"")}
+function gRebuild(){const M=G.m,x=M&&M.n>=0&&G.lod[M.n],sel=x&&$("#bku");if(!sel){gCalc();return}
+ const n=Math.max(0,Math.floor(Number(($("#bkn")||{}).value)||0)),mn=x.muat?Math.max(1,Math.ceil(n/gMaks(x))):1,hi=Math.min(gSisa(x),200);
+ let cur=Number(sel.value||M.f.bku)||0;if(!M.rman||cur<mn)cur=mn;if(cur>hi)cur=hi;
+ let h="";for(let k=mn;k<=hi;k++)h+=`<option value="${k}" ${k===cur?"selected":""}>${k} kamar${k===mn&&x.muat?" (sesuai jumlah peserta)":""}</option>`;
+ sel.innerHTML=h;sel.disabled=!h;gCalc()}
+function gCalc(){const M=G.m,t=$("#gtot");if(!M||!t||M.n<0)return;const x=G.lod[M.n],r=gOrder(x),s=gSisa(x);
+ if(r.j==="hotel"&&r.orang>0&&!r.units){t.innerHTML=`<span class="gerr">Sisa ${s} kamar hanya muat maksimal ${s*gMaks(x)} orang. Kurangi jumlah peserta atau pilih penginapan lain.</span>`;return}
+ t.innerHTML=(r.j==="hotel"&&r.orang>0?`Kebutuhan: <b>${r.units} kamar</b> untuk ${r.orang} orang<br>`:"")+(r.total>0?`Total tagihan: <b>${rp(r.total)}</b><span class="mut"> · ${r.units} ${gUnit(x)}${r.j==="lama"?"":" × "+r.malam+" malam"}</span>`:"Total tagihan akan diinformasikan panitia.")+(r.extra>0?`<br><span class="mut">Termasuk ${r.extra} extra bed${x.ebHarga>0?" × "+rp(x.ebHarga)+" × "+r.malam+" malam = "+rp(r.ebTot):""}.</span>`:"")+(r.std?`<br><span class="mut">Kapasitas standar ${r.std} orang${r.cap>r.std?", maksimal "+r.cap+" orang dengan extra bed":""}.</span>`:"")}
 function gLines(bk){if(bk.layanan)return sLines(bk);const L=[["Penginapan",bk.lodging+(bk.jenis!=="lama"?" ("+(bk.jenis==="rumah"?"Rumah":"Hotel")+")":"")],["Pesanan",bk.jumlah+" "+bk.unit+(bk.jenis!=="lama"?" · "+bk.malam+" malam":"")]];if(bk.jenis!=="lama")L.push(["Jumlah orang",bk.orang+" orang"]);if(bk.extra>0)L.push(["Extra bed",bk.extra+" bed"+(bk.ebHarga>0?" × "+rp(bk.ebHarga)+" × "+bk.malam+" malam":"")]);L.push(["Harga",bk.harga>0?rp(bk.harga)+" / "+bk.satuan:"Hubungi panitia"],["Total tagihan",bk.total>0?rp(bk.total):"Diinformasikan panitia"]);return L}
 function gDone(M){const bk=M.bk,rek=(G.info&&G.info.rekening)||"",wa=gPic(bk.layanan||"lodging",bk).wa,
  msg=`Halo panitia, saya ${bk.pj} dari ${bk.kontingen}.\nKode pemesanan: ${bk.kode}\n${bk.layanan?SVN[bk.layanan]:"Penginapan"}: ${bk.lodging}\nPesanan: ${bk.jumlah} ${bk.unit}${bk.layanan?(bk.hari?", "+bk.hari+" "+(bk.satuan==="unit / trip"?"trip":"hari"):""):bk.jenis==="lama"?"":", "+bk.malam+" malam"}\nTotal: ${bk.total>0?rp(bk.total):"-"}\n${bk.proof?"Bukti transfer sudah saya unggah di halaman tamu.":"Berikut bukti transfer saya."}`;
@@ -1515,27 +1522,27 @@ function gMDraw(){const M=G.m,m=$("#cmodal");if(!M)return;
   <p id="gpx" role="alert" class="gerr"></p>
   <div class="gact"><button class="g" onclick="gStep(1)">Kembali</button><button class="r" onclick="gStep(3)">Lanjut ke formulir</button></div>`;
  else{const v=k=>esc(M.f[k]||""),
-  unitsHtml=j==="hotel"?`<label for="bku">Jumlah kamar yang dipesan</label><input id="bku" type="number" inputmode="numeric" min="1" max="${s}" step="1" required value="${v("bku")||1}" oninput="gRoom()">`:j==="rumah"?`<p class="gnote" style="margin-top:12px">Pemesanan per rumah: 1 rumah utuh, tidak dihitung dari jumlah peserta.</p>`:"";
+  unitsHtml=j==="hotel"?"":j==="rumah"?`<p class="gnote" style="margin-top:12px">Pemesanan per rumah: 1 rumah utuh, tidak dihitung dari jumlah peserta.</p>`:"";
   body=`<form onsubmit="gSubmit(event)"><p class="gnote"><b>${esc(x.nama)}</b> · ${esc(gPrice(x))} · sisa ${s} ${gUnit(x)}<br>Pesan Anda: ${esc(M.pesan)}</p>
   <label for="bkk">Nama kontingen</label><input id="bkk" required maxlength="100" autocomplete="organization" value="${v("bkk")}">
   <label for="bkp">Penanggung jawab</label><input id="bkp" required maxlength="100" autocomplete="name" value="${v("bkp")}">
   <label for="bkh">No. WhatsApp penanggung jawab</label><input id="bkh" type="tel" inputmode="tel" required maxlength="30" autocomplete="tel" placeholder="08…" value="${v("bkh")}">
   <label for="bkt">Ketua kontingen</label><input id="bkt" required maxlength="100" value="${v("bkt")}">
   ${unitsHtml}
-  <label for="bkn">${j==="lama"?"Jumlah peserta":"Jumlah orang yang menginap"}</label><input id="bkn" type="number" inputmode="numeric" min="1" max="${j==="lama"?Math.min(1000,s):1000}" step="1" required value="${v("bkn")||(j==="hotel"&&x.muat?x.muat*(Number(v("bku"))||1):"")}" oninput="G.m.man=1;gCalc()">
+  <label for="bkn">${j==="lama"?"Jumlah peserta":"Jumlah peserta yang menginap"}</label><input id="bkn" type="number" inputmode="numeric" min="1" max="${j==="lama"?Math.min(1000,s):j==="hotel"&&x.muat?Math.min(1000,s*gMaks(x)):1000}" step="1" required value="${v("bkn")||(j==="hotel"&&x.muat?x.muat:"")}" oninput="${j==="hotel"?"gRebuild()":"gCalc()"}">${j==="hotel"?`<label for="bku">Jumlah kamar <span class="mut">(otomatis sesuai peserta, bisa ditambah, maksimal sebanyak kamar yang masih tersedia)</span></label><select id="bku" onchange="G.m.rman=1;gCalc()"></select>`:""}`
   ${j==="lama"?"":`<label for="bkm">Jumlah malam</label><input id="bkm" type="number" inputmode="numeric" min="1" max="30" step="1" required value="${v("bkm")||1}" oninput="gCalc()">`}
   <div class="gtotal" id="gtot" aria-live="polite"></div>
   <p id="bkx" role="alert" class="gerr"></p>
   <div class="gact"><button type="button" class="g" onclick="gStep(2)">Kembali</button><button class="r" id="bkb">Kirim pemesanan</button></div></form>`}
  m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">${esc(x.nama)}</b><button class="gx" onclick="gClose()" aria-label="Tutup">×</button></div>${bar}<div class="gdb">${body}</div></div>`;
- if(M.step===3)gCalc()}
+ if(M.step===3)gRebuild()}
 async function gSubmit(e){e.preventDefault();const M=G.m;if(G.busy||!M)return;const x=G.lod[M.n],er=$("#bkx"),b=$("#bkb"),v=i=>$("#"+i).value.trim();er.textContent="";gSave3();
  if(!x){er.textContent="Penginapan tidak ditemukan.";return}
  if(!v("bkk")||!v("bkp")||!v("bkh")||!v("bkt")){er.textContent="Semua kolom wajib diisi.";return}
  if(v("bkh").replace(/\D/g,"").length<8){er.textContent="Nomor WhatsApp tidak valid.";return}
  const ints=(id,lo,hi)=>{const n=Number(v(id));return v(id)!==""&&Number.isInteger(n)&&n>=lo&&n<=hi},o=gOrder(x),u=gUnit(x);
  if(!ints("bkn",1,1000)){er.textContent=o.j==="lama"?"Jumlah peserta harus angka 1–1000.":"Jumlah orang harus angka 1–1000.";return}
- if(o.j==="hotel"&&x.muat&&o.orang>o.cap){er.textContent="Maksimal "+o.cap+" orang untuk "+o.units+" kamar"+(gMaks(x)>x.muat?" (sudah dengan extra bed)":"")+". Tambah jumlah kamar atau kurangi orang.";return}if(o.j==="hotel"&&!ints("bku",1,1000)){er.textContent="Jumlah kamar harus angka bulat minimal 1.";return}
+ if(o.j==="hotel"&&!o.units){er.textContent="Sisa kamar tidak cukup untuk "+o.orang+" peserta. Kurangi jumlah peserta atau pilih penginapan lain.";return}if(o.j==="hotel"&&x.muat&&o.orang>o.cap){er.textContent="Maksimal "+o.cap+" orang untuk "+o.units+" kamar"+(gMaks(x)>x.muat?" (sudah dengan extra bed)":"")+". Tambah jumlah kamar atau kurangi orang.";return}if(o.j==="hotel"&&!ints("bku",1,1000)){er.textContent="Jumlah kamar harus angka bulat minimal 1.";return}
  if(o.j!=="lama"&&!ints("bkm",1,30)){er.textContent="Jumlah malam harus angka 1–30.";return}
  if(o.units>gSisa(x)){er.textContent=`Sisa ${u} di ${x.nama} hanya ${gSisa(x)}. Kurangi jumlahnya, atau pesan di penginapan lain.`;return}
  G.busy=true;b.disabled=true;b.textContent="Mengirim…";
