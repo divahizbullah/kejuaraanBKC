@@ -251,6 +251,19 @@ button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:1
 .lprev{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.lprev figure{margin:0;display:grid;gap:6px}.lprev img{width:130px;height:98px;object-fit:cover;border-radius:10px}.lthumb{width:72px;height:54px;object-fit:cover;border-radius:8px}
 @media(max-width:900px){#nav .prim{grid-template-columns:repeat(6,minmax(0,1fr))}#nav .prim>*{min-width:0}#nav .prim .s{font-size:10px}}
 @media print{#guest{display:none!important}}
+.gmenu{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin-bottom:6px}
+#guest .gtile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:18px;border-radius:20px;background:#fff;color:var(--tx);border:1px solid var(--line);min-height:0;box-shadow:0 1px 2px rgba(17,21,29,.04),0 8px 24px rgba(17,21,29,.05);transition:transform .2s,box-shadow .2s}
+#guest .gtile:hover{background:#fff}
+@media(hover:hover){#guest .gtile:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(17,21,29,.14)}}
+.gtile b{font:800 25px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}
+.gtile .gtd{color:var(--mut);font-weight:400;font-size:14.5px;line-height:1.4}
+.gtile .gtc{margin-top:auto;font-weight:700;font-size:13px;background:#eef1f7;border-radius:999px;padding:3px 11px}
+.gti{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;margin-bottom:6px}.gti svg{width:26px;height:26px}
+.t1 .gti{background:#e8effc;color:var(--blue)}.t2 .gti{background:#fff1dc;color:#9a5a00}.t3 .gti{background:#e3f4ec;color:var(--ok)}.t4 .gti{background:#fde7e9;color:var(--red)}
+.gnoi svg{width:46px;height:46px;opacity:.4}
+@media(max-width:700px){.gmenu{grid-template-columns:1fr 1fr}.gtile{padding:14px}.gtile b{font-size:22px}}
+@media(prefers-reduced-motion:reduce){#guest .gtile{transition:none}}
+
 </style>
 <style>.sheet{position:relative;z-index:0}.kjb{margin:0 0 5mm}.kjb svg{display:block;width:100%;height:auto}.kjad{margin:1.5mm 0 0;text-align:center;font-size:11px;line-height:1.35;white-space:pre-line}.kjwm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:60%;z-index:-1;pointer-events:none}</style></head>
 <body class="locked">
@@ -274,7 +287,7 @@ const CTYPES=["Pengurus","Panitia","Atlet","Kontingen","Dojo/Perguruan","Pelatih
 const ROM=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
 const DEF={fmt:"{no}/{kode}/KEJ/{romawi}/{tahun}",kode:"",pad:3,counter:{}};
 const TOP=[["dashboard","Dashboard"],["progress","Progres Persiapan"]];
-const GROUPS=[{k:"sek",t:"Kesekretariatan",s:"Sekretariat",items:[["letters","Buat Surat"],["contacts","Master Data"],["committee","Kepanitiaan"],["meetings","Agenda Rapat"],["proposal","Proposal"],["design","Desain"],["history","Riwayat Surat"]]},{k:"ben",t:"Kebendaharaan",s:"Bendahara",items:[["finance","Keuangan"]]},{k:"tamu",t:"Layanan Kontingen",s:"Kontingen",items:[["guestpage","Halaman Tamu"],["lodging","Penginapan"],["bookings","Pesanan"]]}];
+const GROUPS=[{k:"sek",t:"Kesekretariatan",s:"Sekretariat",items:[["letters","Buat Surat"],["contacts","Master Data"],["committee","Kepanitiaan"],["meetings","Agenda Rapat"],["proposal","Proposal"],["design","Desain"],["history","Riwayat Surat"]]},{k:"ben",t:"Kebendaharaan",s:"Bendahara",items:[["finance","Keuangan"]]},{k:"tamu",t:"Layanan Kontingen",s:"Kontingen",items:[["guestpage","Halaman Tamu"],["lodging","Penginapan"],["konsumsi","Konsumsi"],["transport","Transportasi"],["bookings","Pesanan Penginapan"],["orders","Pesanan Konsumsi & Transport"]]}];
 const GO=new Set();
 const SUB=[["events","Kejuaraan"],["kop","Kop Surat"],["numbering","Nomor Surat"],["signs","Tanda Tangan & Stempel"],["drive","Google Drive"],["users","Pengguna"],["database","Database"]];
 let db={events:[],active:null,contacts:[],letters:[],cfg:{},com:[],meetings:[]};
@@ -310,7 +323,7 @@ function toggleGrp(k){const m=matchMedia("(max-width:900px)").matches,w=document
  if(m){document.querySelectorAll("#nav .gw").forEach(x=>{x.classList.remove("open");x.querySelector(".gb").setAttribute("aria-expanded","false")});GO.clear();toggleMore(false)}
  w.classList.toggle("open",o);w.querySelector(".gb").setAttribute("aria-expanded",o);o?GO.add(k):GO.delete(k)}
 function route(){const h=nav();if(h!=="meetings"){MT=null;MV=null}if(!db.active&&!["events","users","database"].includes(h)){location.hash="events";return}
- ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,design:designPage,users:usersPage,meetings:meetPage,database:dbPage,guestpage:guestAdmin,lodging:lodgingPage,bookings:bookingsPage}[h]||dashboard)()}
+ ({dashboard,events,contacts,committee,progress,finance,proposal:propPage,kop:kopPage,letters,history,numbering,signs,drive:drivePage,design:designPage,users:usersPage,meetings:meetPage,database:dbPage,guestpage:guestAdmin,lodging:lodgingPage,bookings:bookingsPage,konsumsi:()=>svcPage("konsumsi"),transport:()=>svcPage("transport"),orders:ordersPage}[h]||dashboard)()}
 addEventListener("hashchange",route);
 new MutationObserver(()=>{document.querySelectorAll("#app table").forEach(t=>{const f=t.querySelector("tr");if(!f)return;const hs=[...f.children].map(x=>x.textContent.trim());t.querySelectorAll("tr").forEach(r=>[...r.children].forEach((c,i)=>{if(c.tagName==="TD"&&!c.hasAttribute("data-l")&&hs[i])c.setAttribute("data-l",hs[i])}))})}).observe($("#app"),{childList:true,subtree:true});
 
@@ -1092,6 +1105,8 @@ service cloud.firestore {
     function isAdmin() { return isUser() && prof().role == 'admin'; }
     function validText(v) { return v is string && v.size() > 0 && v.size() <= 100; }
     function booting() { return !exists(/databases/$(database)/documents/eams_meta/bootstrap); }
+    function optText(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+    function optInt(d, k, lo, hi) { return !(k in d) || (d[k] is int && d[k] >= lo && d[k] <= hi); }
 
     match /eams_workspaces/{ws}/{document=**} {
       allow read, write: if isUser();
@@ -1149,7 +1164,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['ev','kode','kontingen','img','at'])
         && request.resource.data.img is string && request.resource.data.img.size() > 100 && request.resource.data.img.size() < 850000
         && request.resource.data.at == request.time
-        && exists(/databases/$(database)/documents/eams_bookings/$(id));
+        && (exists(/databases/$(database)/documents/eams_bookings/$(id)) || exists(/databases/$(database)/documents/eams_orders/$(id)));
       allow read, update, delete: if isUser();
     }
     // Konfirmasi pemesanan: tamu mencari lewat kode (get saja, tanpa daftar)
@@ -1162,8 +1177,36 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && request.resource.data.bid is string && request.resource.data.bid.size() > 6
         && kode == request.resource.data.bid[0:6].upper()
-        && exists(/databases/$(database)/documents/eams_bookings/$(request.resource.data.bid)));
+        && (exists(/databases/$(database)/documents/eams_bookings/$(request.resource.data.bid)) || exists(/databases/$(database)/documents/eams_orders/$(request.resource.data.bid))));
       allow update, delete: if isUser();
+    }
+    // Layanan konsumsi dan transportasi: katalog dibaca siapa saja, hanya panitia yang mengubah
+    match /eams_services/{id} {
+      allow read: if true;
+      allow write: if isUser();
+    }
+    // Pesanan konsumsi dan transportasi: tamu hanya bisa mengirim, hanya panitia yang bisa membaca
+    match /eams_orders/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['ev','svcId','tipe','item','kontingen','pj','ketua','hp','jumlah','harga','satuan','tgl','jam','lokasi','tujuan','orang','hari','total','pesan','status','at'])
+        && request.resource.data.keys().hasAll(['ev','svcId','tipe','item','kontingen','pj','ketua','hp','jumlah','harga','satuan','tgl','lokasi','total','status','at'])
+        && request.resource.data.tipe in ['konsumsi','transport']
+        && (request.resource.data.tipe == 'konsumsi' || request.resource.data.keys().hasAll(['jam','tujuan','orang']))
+        && validText(request.resource.data.item) && validText(request.resource.data.kontingen)
+        && validText(request.resource.data.pj) && validText(request.resource.data.ketua) && validText(request.resource.data.hp)
+        && request.resource.data.jumlah is int && request.resource.data.jumlah >= 1 && request.resource.data.jumlah <= 100000
+        && request.resource.data.harga is number && request.resource.data.harga >= 0 && request.resource.data.harga <= 1000000000
+        && request.resource.data.total is number && request.resource.data.total >= 0 && request.resource.data.total <= 100000000000
+        && request.resource.data.satuan is string && request.resource.data.satuan.size() <= 30
+        && request.resource.data.tgl is string && request.resource.data.tgl.size() == 10
+        && request.resource.data.lokasi is string && request.resource.data.lokasi.size() > 0 && request.resource.data.lokasi.size() <= 200
+        && optText(request.resource.data, 'jam', 5) && optText(request.resource.data, 'tujuan', 200) && optText(request.resource.data, 'pesan', 500)
+        && optInt(request.resource.data, 'orang', 1, 1000) && optInt(request.resource.data, 'hari', 1, 60)
+        && request.resource.data.status == 'baru'
+        && request.resource.data.at == request.time
+        && exists(/databases/$(database)/documents/eams_services/$(request.resource.data.svcId))
+        && get(/databases/$(database)/documents/eams_services/$(request.resource.data.svcId)).data.ev == request.resource.data.ev
+        && get(/databases/$(database)/documents/eams_services/$(request.resource.data.svcId)).data.tipe == request.resource.data.tipe;
+      allow read, update, delete: if isUser();
     }
     match /eams_meta/bootstrap {
       allow read: if signedIn();
@@ -1333,8 +1376,8 @@ async function usrCreate(){const c=CF.nu,un=$("#nuu").value.trim().toLowerCase()
   $("#fbmodal").innerHTML=`<div class="dlg"><h3>Akun dibuat</h3><p style="margin:6px 0">Berikan data ini kepada <b>${esc(c.nama)}</b>:</p><div class="rules" style="white-space:pre-wrap">Username     : ${esc(un)}\nKata sandi   : ${esc(pw)}</div><p class="mut" style="margin:10px 0 14px">Kata sandi ini tidak ditampilkan lagi setelah dialog ditutup.</p><div class="cmfoot"><button class="r" onclick="fbClose()">Selesai</button></div></div>`;fbUsersLoad()}
  catch(e){er.textContent=fbErr(e);bt.disabled=false;bt.textContent="Buat akun";if(cu){try{await cu.delete()}catch(x){}}try{if(sec)await sec.auth().signOut()}catch(x){}}}
 /* ===== LAYANAN KONTINGEN: halaman tamu, penginapan, pemesanan, proposal publik ===== */
-const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GPROOF="eams_proofs",GCODE="eams_codes",GCHUNK=700000;
-var G={info:null,lod:[],err:"",preview:false,sel:"",busy:false,m:null},LG={list:[],id:null,photos:[]},BK=[];
+const GPUB="eams_public/event",GLOD="eams_lodging",GBOOK="eams_bookings",GPROOF="eams_proofs",GCODE="eams_codes",GSVC="eams_services",GORD="eams_orders",GCHUNK=700000;
+var G={info:null,lod:[],svc:[],err:"",preview:false,sel:"",busy:false,m:null},LG={list:[],id:null,photos:[]},BK=[];
 const gErr=e=>e&&e.code==="permission-denied"?"Akses ditolak database. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.":fbErr(e);
 const gPrice=x=>x.harga>0?rp(x.harga)+" / "+x.satuan:"Hubungi panitia";
 const gSisa=x=>Math.max(0,(x.kapasitas||0)-(x.terisi||0));
@@ -1353,10 +1396,10 @@ async function gLodList(evId){const s=await CF.fs.collection(GLOD).where("ev","=
 function guestShow(preview){G.preview=!!preview;document.body.classList.remove("locked");document.body.classList.add("guest");window.scrollTo(0,0);guestLoad()}
 function guestHide(){document.body.classList.remove("guest");G.preview=false;const g=$("#guest");if(g)g.innerHTML=""}
 function guestBack(){guestHide();route()}
-async function guestLoad(){const el=$("#guest");el.innerHTML='<div class="gload">Memuat informasi acara…</div>';G.err="";G.info=null;G.lod=[];
- try{const s=await CF.fs.doc(GPUB).get();if(s.exists){G.info=s.data();G.lod=await gLodList(G.info.ev)}}catch(e){G.err=e.code==="permission-denied"?"Halaman acara belum dibuka oleh panitia.":fbErr(e)}
+async function guestLoad(){const el=$("#guest");el.innerHTML='<div class="gload">Memuat informasi acara…</div>';G.err="";G.info=null;G.lod=[];G.svc=[];
+ try{const s=await CF.fs.doc(GPUB).get();if(s.exists){G.info=s.data();G.lod=await gLodList(G.info.ev);try{G.svc=await gSvcList(G.info.ev)}catch(e2){G.svc=[]}}}catch(e){G.err=e.code==="permission-denied"?"Halaman acara belum dibuka oleh panitia.":fbErr(e)}
  if(document.body.classList.contains("guest"))guestDraw()}
-function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc],["ginap","Penginapan",1],["gkonf","Konfirmasi",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)]].filter(x=>x[2]):[];
+function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc],["ginap","Penginapan",1],["gkonsumsi","Konsumsi",1],["gtrans","Transportasi",1],["gkonf","Konfirmasi",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)]].filter(x=>x[2]):[];
  return `<header class="gbar"><div class="gbi"><div class="mark" aria-hidden="true"><img src="${APPLOGO}" alt=""></div><b class="gname">${esc(i?i.name:"Karate Event")}</b>${G.preview?`<button class="r" onclick="guestBack()">Kembali ke panel</button>`:`<button class="g" onclick="guestLogin()">Masuk panitia</button>`}${l.length?`<nav class="gnav" aria-label="Menu halaman">${l.map(x=>`<a href="#${x[0]}" onclick="gGo('${x[0]}');return false">${x[1]}</a>`).join("")}</nav>`:""}</div></header>`}
 function guestLogin(){CF.gate=false;fbGate()}
 const gGo=id=>$("#"+id).scrollIntoView({behavior:"smooth"});
@@ -1369,10 +1412,10 @@ function guestDraw(){const el=$("#guest"),i=G.info;
   ${i.logo?`<img class="glogo" src="${esc(i.logo)}" alt="Logo acara">`:""}
   <h1>${esc(i.name)}</h1>${i.org?`<p class="gorg">${esc(i.org)}</p>`:""}
   <div class="gfacts"><div><span>Tanggal</span><b>${i.date?fdate(i.date):"Segera diumumkan"}</b></div><div><span>Venue</span><b>${esc(i.place||"Segera diumumkan")}</b></div>${days!==null&&days>0?`<div><span>Hitung mundur</span><b>${days} hari lagi</b></div>`:days===0?`<div><span>Hitung mundur</span><b>Hari ini</b></div>`:""}</div>
-  <div class="gcta"><button class="r" onclick="gGo('ginap')">Pesan penginapan</button>${p?`<button class="g" onclick="gGo('gprop')">Unduh proposal</button>`:""}</div>
+  <div class="gcta"><button class="r" onclick="gGo('glayanan')">Pesan layanan kontingen</button>${p?`<button class="g" onclick="gGo('gprop')">Unduh proposal</button>`:""}</div>
  </div></section>
  <div class="gwrap">
-  ${tx("gtentang","Tentang acara",i.desc)}${tx("","Nomor pertandingan",i.nomor)}${tx("","Jadwal kegiatan",i.jadwal)}
+  ${gMenuHtml()}${tx("gtentang","Tentang acara",i.desc)}${tx("","Nomor pertandingan",i.nomor)}${tx("","Jadwal kegiatan",i.jadwal)}
   <div class="gsh" id="ginap"><h2>Penginapan dari panitia</h2></div>
   ${G.lod.length?`<div class="glist">${G.lod.map((x,n)=>{const s=gSisa(x),f=x.foto||[],cls=!s?"full":s<=5?"low":"ok";return `<article class="gcard">
    <button class="gmain" onclick="gOpen(${n})" aria-label="Lihat foto dan pesan ${esc(x.nama)}">${f.length?`<img loading="lazy" decoding="async" src="${esc(f[0])}" alt="Foto ${esc(x.nama)}" onerror="this.remove()">`:""}<span class="gnone">${f.length?"":"Belum ada foto"}</span><span class="gpill">${esc(gPrice(x))}</span>${f.length>1?`<span class="gcnt">${f.length} foto</span>`:""}</button>
@@ -1380,7 +1423,7 @@ function guestDraw(){const el=$("#guest"),i=G.info;
     <div class="gchips">${gChips(x)}</div>
     ${x.ket?`<p class="gtx gket">${esc(x.ket)}</p>`:""}
     <button class="r" onclick="gOpen(${n})">${s?"Lihat foto &amp; pesan":"Lihat foto (sudah penuh)"}</button></div></article>`}).join("")}</div>`:'<section class="card"><p style="margin:0">Daftar penginapan belum tersedia.</p></section>'}
-  <div id="gmine"></div>
+  ${gSvcSection("konsumsi")}${gSvcSection("transport")}<div id="gmine"></div>
   ${gKfHtml()}
   ${p?`<div class="gsh"><h2>Proposal kegiatan</h2></div><section class="card gprop" id="gprop"><div class="gic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v5M9.5 14.5 12 17l2.5-2.5"/></svg></div><div class="gt"><h3>${esc(p.name)}</h3><p class="mut" style="margin:0">Diperbarui ${fdate(p.at)}</p></div>${p.link?`<a class="gbtn" href="${esc(gDirect(p.link))}" target="_blank" rel="noopener">Unduh proposal</a>`:'<button class="r" id="gdl" onclick="gDownload()">Unduh proposal</button>'}</section>`:""}
   ${i.kontak||wa?`<div class="gsh"><h2>Hubungi panitia</h2></div><section class="card" id="gkontak">${i.kontak?`<div class="gtx">${esc(i.kontak)}</div>`:""}${wa?`<p style="margin:${i.kontak?"14px":"0"} 0 0"><a class="gwa" href="${wa}" target="_blank" rel="noopener">Chat WhatsApp ${esc(i.wa)}</a></p>`:""}</section>`:""}
@@ -1392,13 +1435,13 @@ const GMK="eams_mybk";
 const gMine=()=>{try{const a=JSON.parse(localStorage.getItem(GMK)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}};
 function gMineSave(bk){try{const a=gMine().filter(x=>x.id!==bk.id);a.unshift(bk);localStorage.setItem(GMK,JSON.stringify(a.slice(0,20)))}catch(e){}}
 function gMineDraw(){const el=$("#gmine");if(!el||!G.info)return;const a=gMine().filter(x=>x.ev===G.info.ev);
- el.innerHTML=a.length?`<div class="gsh"><h2>Pesanan Anda</h2></div><section class="card"><p class="mut" style="margin:0 0 6px">Tersimpan di perangkat ini. Buka untuk mengunduh bukti pemesanan atau mengunggah bukti transfer.</p>${a.map(x=>`<div class="gmine"><div><b>${esc(x.kode)}</b> · ${esc(x.lodging)}<br><span class="mut">${esc(x.kontingen)} · ${x.total>0?rp(x.total):"total menyusul"}</span></div><span class="gchips"><span class="${x.proof?"ok":"low"}">${x.proof?"Bukti transfer terkirim":"Belum ada bukti transfer"}</span></span><button class="g" onclick="gOpenBk('${esc(x.id)}')">Buka</button></div>`).join("")}</section>`:""}
+ el.innerHTML=a.length?`<div class="gsh"><h2>Pesanan Anda</h2></div><section class="card"><p class="mut" style="margin:0 0 6px">Tersimpan di perangkat ini. Buka untuk mengunduh bukti pemesanan atau mengunggah bukti transfer.</p>${a.map(x=>`<div class="gmine"><div><b>${esc(x.kode)}</b> · ${x.layanan?SVN[x.layanan]+": ":""}${esc(x.lodging)}<br><span class="mut">${esc(x.kontingen)} · ${x.total>0?rp(x.total):"total menyusul"}</span></div><span class="gchips"><span class="${x.proof?"ok":"low"}">${x.proof?"Bukti transfer terkirim":"Belum ada bukti transfer"}</span></span><button class="g" onclick="gOpenBk('${esc(x.id)}')">Buka</button></div>`).join("")}</section>`:""}
 function gShell(){const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)gClose()};document.body.style.overflow="hidden"}
 function gOpen(n){if(!G.lod[n])return;G.m={n,ph:0,step:1,pesan:"",f:{}};gShell();gMDraw()}
 function gOpenBk(id){const bk=gMine().find(x=>x.id===id);if(!bk)return;G.m={n:-1,step:4,bk,pesan:bk.pesan||"",f:{}};gShell();gMDraw()}
 function gClose(){if(G.busy)return;const m=$("#cmodal");m.style.display="none";m.className="";m.onclick=null;m.innerHTML="";document.body.style.overflow="";G.m=null;gMineDraw()}
 function gZoomClose(){gClose()}
-function gPh(d){const M=G.m;if(!M||M.n<0)return;const f=G.lod[M.n].foto||[];if(f.length)M.ph=(M.ph+d+f.length)%f.length;gMDraw()}
+function gPh(d){const M=G.m;if(!M)return;const x=M.svc?gSvc(M.sid):M.n<0?null:G.lod[M.n];if(!x)return;const f=x.foto||[];if(f.length)M.ph=(M.ph+d+f.length)%f.length;gMDraw()}
 function gSave3(){const M=G.m;["bkk","bkp","bkh","bkt","bku","bkn","bkm"].forEach(k=>{const e=$("#"+k);if(e)M.f[k]=e.value})}
 function gStep(k){const M=G.m;if(!M||G.busy)return;
  if(k===2&&!gSisa(G.lod[M.n]))return;
@@ -1408,9 +1451,9 @@ function gStep(k){const M=G.m;if(!M||G.busy)return;
  setTimeout(()=>{const f=$(k===2?"#gpe":k===3?"#bkk":".gact .r");if(f)f.focus()},40)}
 function gOrder(x){const n=id=>Math.max(0,Math.floor(Number(($("#"+id)||{}).value)||0)),j=gJenis(x),orang=n("bkn"),malam=j==="lama"?1:n("bkm"),units=j==="hotel"?n("bku"):j==="rumah"?1:orang;return{j,orang,malam,units,total:j==="lama"?0:gTotal(x,units,malam,orang)}}
 function gCalc(){const M=G.m,t=$("#gtot");if(!M||!t||M.n<0)return;const x=G.lod[M.n],r=gOrder(x);t.innerHTML=r.total>0?`Total tagihan: <b>${rp(r.total)}</b><span class="mut"> · ${r.units} ${gUnit(x)}${r.j==="lama"?"":" × "+r.malam+" malam"}</span>`:`Total tagihan akan diinformasikan panitia.`}
-function gLines(bk){const L=[["Penginapan",bk.lodging+(bk.jenis!=="lama"?" ("+(bk.jenis==="rumah"?"Rumah":"Hotel")+")":"")],["Pesanan",bk.jumlah+" "+bk.unit+(bk.jenis!=="lama"?" · "+bk.malam+" malam":"")]];if(bk.jenis!=="lama")L.push(["Jumlah orang",bk.orang+" orang"]);L.push(["Harga",bk.harga>0?rp(bk.harga)+" / "+bk.satuan:"Hubungi panitia"],["Total tagihan",bk.total>0?rp(bk.total):"Diinformasikan panitia"]);return L}
+function gLines(bk){if(bk.layanan)return sLines(bk);const L=[["Penginapan",bk.lodging+(bk.jenis!=="lama"?" ("+(bk.jenis==="rumah"?"Rumah":"Hotel")+")":"")],["Pesanan",bk.jumlah+" "+bk.unit+(bk.jenis!=="lama"?" · "+bk.malam+" malam":"")]];if(bk.jenis!=="lama")L.push(["Jumlah orang",bk.orang+" orang"]);L.push(["Harga",bk.harga>0?rp(bk.harga)+" / "+bk.satuan:"Hubungi panitia"],["Total tagihan",bk.total>0?rp(bk.total):"Diinformasikan panitia"]);return L}
 function gDone(M){const bk=M.bk,rek=(G.info&&G.info.rekening)||"",wa=gWa(G.info&&G.info.wa),
- msg=`Halo panitia, saya ${bk.pj} dari ${bk.kontingen}.\nKode pemesanan: ${bk.kode}\nPenginapan: ${bk.lodging}\nPesanan: ${bk.jumlah} ${bk.unit}${bk.jenis==="lama"?"":", "+bk.malam+" malam"}\nTotal: ${bk.total>0?rp(bk.total):"-"}\n${bk.proof?"Bukti transfer sudah saya unggah di halaman tamu.":"Berikut bukti transfer saya."}`;
+ msg=`Halo panitia, saya ${bk.pj} dari ${bk.kontingen}.\nKode pemesanan: ${bk.kode}\n${bk.layanan?SVN[bk.layanan]:"Penginapan"}: ${bk.lodging}\nPesanan: ${bk.jumlah} ${bk.unit}${bk.layanan?(bk.hari?", "+bk.hari+" "+(bk.satuan==="unit / trip"?"trip":"hari"):""):bk.jenis==="lama"?"":", "+bk.malam+" malam"}\nTotal: ${bk.total>0?rp(bk.total):"-"}\n${bk.proof?"Bukti transfer sudah saya unggah di halaman tamu.":"Berikut bukti transfer saya."}`;
  return `<div class="gdlg" role="document"><div class="gdh"><b id="cmt">Pemesanan terkirim</b><button class="gx" onclick="gClose()" aria-label="Tutup">×</button></div><div class="gdb">
  <p class="mut" style="text-align:center;margin:4px 0 0">Kode pemesanan Anda</p><p style="text-align:center;margin:0 0 10px"><b class="gcode">${esc(bk.kode)}</b></p>
  <p class="gnote">${gLines(bk).map(([a,b])=>`<b>${esc(a)}:</b> ${esc(b)}`).join("<br>")}</p>
@@ -1436,7 +1479,7 @@ async function gReceipt(bk){const i=G.info||{},W=720,P=36,S=2,F='"Barlow","Segoe
   c.fillStyle="#11151d";c.fillRect(0,0,W,96);c.fillStyle="#d1202f";c.fillRect(0,96,W,5);
   let x=P;if(logo){c.fillStyle="#fff";rr(c,P,20,56,56,10);c.fill();const r=Math.min(48/logo.width,48/logo.height);c.drawImage(logo,P+4+(48-logo.width*r)/2,24+(48-logo.height*r)/2,logo.width*r,logo.height*r);x=P+72}
   c.fillStyle="#fff";c.font=`800 26px ${FC}`;c.fillText(clip(c,i.name||"",W-x-P),x,50);c.fillStyle="#aab5cc";c.font=`15px ${F}`;c.fillText(clip(c,i.org||"",W-x-P),x,74);
-  y=142;c.fillStyle="#d1202f";c.font=`800 30px ${FC}`;c.fillText("BUKTI PEMESANAN PENGINAPAN",P,y);y+=16;
+  y=142;c.fillStyle="#d1202f";c.font=`800 30px ${FC}`;c.fillText("BUKTI PEMESANAN "+(bk.layanan?SVN[bk.layanan].toUpperCase():"PENGINAPAN"),P,y);y+=16;
   c.fillStyle="#f2f4f7";rr(c,P,y,W-2*P,78,14);c.fill();
   c.fillStyle="#657085";c.font=`13px ${F}`;c.fillText("KODE PEMESANAN",P+20,y+26);c.fillStyle="#11151d";c.font=`800 40px ${FC}`;c.fillText(bk.kode,P+20,y+64);
   c.textAlign="right";c.fillStyle="#657085";c.font=`13px ${F}`;c.fillText("Waktu pemesanan",W-P-20,y+26);c.fillStyle="#11151d";c.font=`600 15px ${F}`;c.fillText(new Date(bk.at).toLocaleString("id-ID",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}),W-P-20,y+50);c.textAlign="left";
@@ -1454,7 +1497,7 @@ async function gReceipt(bk){const i=G.info||{},W=720,P=36,S=2,F='"Barlow","Segoe
  const t=document.createElement("canvas");t.width=W*S;t.height=3000*S;const tc=t.getContext("2d");tc.setTransform(S,0,0,S,0,0);const H=Math.ceil(draw(tc,3000));
  const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const c=cv.getContext("2d");c.setTransform(S,0,0,S,0,0);draw(c,H);return cv}
 function gMDraw(){const M=G.m,m=$("#cmodal");if(!M)return;
- if(M.step===4){m.innerHTML=gDone(M);return}
+ if(M.step===4){m.innerHTML=gDone(M);return}if(M.svc){sMDraw();return}
  const x=G.lod[M.n];if(!x){gClose();return}
  const f=x.foto||[],s=gSisa(x),j=gJenis(x),ph=f.length?((M.ph%f.length)+f.length)%f.length:0,st=["Lihat","Pesan","Formulir"],
  bar=`<ol class="gsteps" aria-label="Langkah pemesanan">${st.map((t,k)=>`<li class="${k+1===M.step?"on":k+1<M.step?"done":""}"><i>${k+1}</i>${t}</li>`).join("")}</ol>`;
@@ -1523,7 +1566,7 @@ async function guestAdmin(){const H="Halaman Tamu";if(!gNeed(H))return;const e=e
   ${ta("gn","Nomor pertandingan (opsional)",d.nomor,90,"Contoh: Kata perorangan, Kumite beregu")}
   ${ta("gj","Jadwal kegiatan (opsional)",d.jadwal,90,"Satu kegiatan per baris")}
   ${ta("gk","Narahubung (opsional)",d.kontak,60,"Nama dan jabatan narahubung")}
-  ${ta("gr","Rekening pembayaran penginapan (opsional)",d.rekening,70,"Contoh: Bank BRI 1234-5678-90 a.n. Panitia ... (tampil di bukti pemesanan)")}
+  ${ta("gr","Rekening pembayaran: penginapan, konsumsi, transportasi (opsional)",d.rekening,70,"Contoh: Bank BRI 1234-5678-90 a.n. Panitia ... (tampil di bukti pemesanan)")}
   <div class="row"><div><label for="gw">Nomor WhatsApp panitia (opsional)</label><input id="gw" inputmode="tel" value="${esc(d.wa||"")}" placeholder="08…"></div><div><label for="gfoto">Foto sampul (opsional)</label><input id="gfoto" type="file" accept="image/*"></div></div>
   ${d.banner?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="gfotox">Hapus foto sampul yang sekarang</label>`:""}
   <p style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0"><button class="r" id="gpb" onclick="guestPublish()">Terbitkan</button><button class="g" onclick="guestShow(true)">Lihat halaman tamu</button></p></div>
@@ -1603,7 +1646,7 @@ function gKfHtml(){return `<div class="gsh" id="gkonf"><h2>Konfirmasi Pemesanan<
 function gKfDraw(){const r=$("#kfres");if(!r)return;const K=G.kf||{},d=K.d;
  if(!d){r.innerHTML=K.msg?`<p class="gerr" role="alert">${esc(K.msg)}</p>`:"";return}
  const lunas=d.status==="lunas",paid=d.paid||{};
- r.innerHTML=`<p class="gnote"><b>Kode:</b> ${esc(d.kode)}<br><b>Kontingen:</b> ${esc(d.kontingen)}<br><b>Penginapan:</b> ${esc(d.lodging)}<br><b>Total tagihan:</b> ${d.total>0?rp(d.total):"Diinformasikan panitia"}</p>`+
+ r.innerHTML=`<p class="gnote"><b>Kode:</b> ${esc(d.kode)}<br><b>Kontingen:</b> ${esc(d.kontingen)}<br><b>Pesanan:</b> ${esc(d.lodging)}<br><b>Total tagihan:</b> ${d.total>0?rp(d.total):"Diinformasikan panitia"}</p>`+
  (lunas?`<p class="gok" style="margin:8px 0">✓ Pembayaran sudah diterima dan dikonfirmasi panitia (${rp(paid.jml||0)}${paid.tgl?", "+fdate(paid.tgl):""}).</p><button class="r" onclick="gKwDl()">Unduh kwitansi</button>`:
  K.sent?`<p class="gok" style="margin:8px 0">✓ Bukti transfer sudah terkirim. Kwitansi tersedia di sini setelah panitia memeriksa dan mengonfirmasi pembayaran.</p><button class="g" onclick="gKfCheck()">Cek status lagi</button>`:
  `<label for="kff">Foto / screenshot bukti transfer</label><input id="kff" type="file" accept="image/*"><p id="kfx" role="alert" class="gerr"></p><button class="r" id="kfb" onclick="gKfSend()">Kirim bukti transfer</button>`)+(K.msg?`<p class="gerr" role="alert">${esc(K.msg)}</p>`:"")}
@@ -1621,7 +1664,7 @@ async function gKfSend(){const K=G.kf;if(!K||!K.d||G.busy)return;const f=($("#kf
   await CF.fs.collection(GPROOF).doc(d.bid).set({ev:d.ev,kode:d.kode,kontingen:d.kontingen,img,at:firebase.firestore.FieldValue.serverTimestamp()});
   K.sent=true;const m=gMine().find(x=>x.kode===d.kode);if(m){m.proof=true;gMineSave(m)}G.busy=false;gKfDraw()}
  catch(x){G.busy=false;if(x.code==="permission-denied"){K.sent=true;K.msg="Bukti untuk pesanan ini sudah pernah dikirim. Panitia sedang memeriksanya.";gKfDraw()}else{er.textContent=x.code?fbErr(x):x.message;b.disabled=false;b.textContent="Kirim bukti transfer"}}}
-function kwRows(d){const p=d.paid||{};return[["Telah terima dari",d.kontingen+(d.pj?" (PJ "+d.pj+")":"")],["Uang sejumlah",terbilang(p.jml)+" rupiah"],["Untuk pembayaran","Pemesanan penginapan "+d.lodging+" · kode "+d.kode],["Tanggal terima",p.tgl?fdate(p.tgl):"-"]]}
+function kwRows(d){const p=d.paid||{};return[["Telah terima dari",d.kontingen+(d.pj?" (PJ "+d.pj+")":"")],["Uang sejumlah",terbilang(p.jml)+" rupiah"],["Untuk pembayaran",(/^(Konsumsi|Transportasi): /.test(d.lodging)?"Pemesanan ":"Pemesanan penginapan ")+d.lodging+" · kode "+d.kode],["Tanggal terima",p.tgl?fdate(p.tgl):"-"]]}
 async function gKwDl(){const d=G.kf&&G.kf.d;if(!d||!d.paid)return;const i=G.info||{},p=d.paid,W=720,S=2,F="Arial,sans-serif",c=document.createElement("canvas");c.width=W*S;c.height=700*S;const x=c.getContext("2d");x.setTransform(S,0,0,S,0,0);
  const wrap=(t,w)=>{const o=[];let l="";String(t).split(/\s+/).forEach(a=>{const z=l?l+" "+a:a;if(x.measureText(z).width>w&&l){o.push(l);l=a}else l=z});o.push(l);return o};
  x.fillStyle="#fff";x.fillRect(0,0,W,700);x.fillStyle="#2f6c09";x.fillRect(0,0,W,86);x.fillStyle="#a16f00";x.fillRect(0,86,W,6);
@@ -1677,6 +1720,159 @@ function bkXls(){const td=v=>`<td style="mso-number-format:'\\@'">${esc(v)}</td>
  const h=`<html><head><meta charset="utf-8"></head><body><h3>Pesanan Penginapan - ${esc(ev().name)}</h3><table border="1"><tr><th>Kode</th><th>Waktu</th><th>Kontingen</th><th>Penanggung jawab</th><th>WhatsApp</th><th>Ketua kontingen</th><th>Penginapan</th><th>Jenis</th><th>Pesan</th><th>Jumlah</th><th>Satuan</th><th>Malam</th><th>Orang</th><th>Total tagihan</th><th>Bukti transfer</th><th>Status</th></tr>${BK.map(b=>`<tr>${td(b.id.slice(0,6).toUpperCase())}${td(bkTime(b.at))}${td(b.kontingen)}${td(b.pj)}${td(b.hp||"")}${td(b.ketua)}${td(b.lodging)}${td(b.jenis||"")}${td(b.pesan||"")}<td>${Number(b.jumlah)}</td>${td(un(b))}<td>${b.malam||""}</td><td>${b.orang||""}</td><td>${Number(b.total)||0}</td>${td(BKP[b.id]?"Ada":"Belum")}${td(BST[b.status])}</tr>`).join("")}</table></body></html>`;
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+h],{type:"application/vnd.ms-excel;charset=utf-8"}));a.download="Pesanan-penginapan.xls";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
 IC.tamu='<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>';IC.guestpage='<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>';IC.lodging='<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>';IC.bookings='<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4"/><path d="m9 14 2 2 4-4"/>';
+
+/* ===== Konsumsi & Transportasi: katalog panitia, halaman tamu, pesanan ===== */
+const SVN={konsumsi:"Konsumsi",transport:"Transportasi"},SVK={konsumsi:["Sarapan","Makan siang","Makan malam","Snack / kudapan","Minuman","Lainnya"],transport:["Bus besar","Bus sedang","Minibus / Elf","Mobil / MPV","Lainnya"]},SVS={konsumsi:["porsi","box","paket"],transport:["unit / hari","unit / trip","paket"]};
+var SV={list:[],id:null,tipe:"",photos:[]},OR=[],ORF="all";
+IC.konsumsi='<path d="M6 3v6a2 2 0 0 0 4 0V3M8 3v18"/><path d="M18 21V3c-2.5 1-4 3.5-4 7 0 1.5 1 3 4 3"/>';
+IC.transport='<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M3 10h18M7 16v3M17 16v3"/><circle cx="7.5" cy="13" r=".8"/><circle cx="16.5" cy="13" r=".8"/>';
+IC.orders='<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4"/><path d="M9 12h6M9 16h4"/>';
+const gSvc=id=>G.svc.find(x=>x.id===id),sSisa=x=>x.kapasitas==null?null:Math.max(0,x.kapasitas-(x.terisi||0)),sUnit=x=>x.tipe==="transport"?"unit":(x.satuan||"porsi"),sPaket=x=>x.tipe==="transport"&&x.satuan==="paket",sDur=x=>x.satuan==="unit / trip"?"trip":"hari",sPrice=x=>x.harga>0?rp(x.harga)+" / "+x.satuan:"Hubungi panitia",sUse=o=>o.tipe==="konsumsi"?o.jumlah*(o.hari||1):o.jumlah;
+async function gSvcList(evId){const s=await CF.fs.collection(GSVC).where("ev","==",evId).get();return s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.tipe===b.tipe?0:a.tipe<b.tipe?-1:1)||(SVK[a.tipe]||[]).indexOf(a.kategori)-(SVK[b.tipe]||[]).indexOf(b.kategori)||(a.tipe==="transport"?(a.muat||0)-(b.muat||0):String(a.nama).localeCompare(b.nama)))}
+function sChips(x){const s=sSisa(x),t=x.tipe==="transport",u=sUnit(x),cls=s===null?"ok":!s?"full":s<=Math.max(5,Math.round((x.kapasitas||0)*.1))?"low":"ok";return `<span>${esc(x.kategori||SVN[x.tipe])}</span>${t&&x.muat?`<span>Muat ${x.muat} orang</span>`:""}${!t&&x.min?`<span>Min. ${x.min} ${esc(u)}</span>`:""}${x.incl?`<span>${esc(x.incl)}</span>`:""}<span class="${cls}">${s===null?"Tersedia":s?"Sisa "+s+" "+u:"Habis"}</span>`}
+
+/* ---------- Tamu: menu awal + daftar ---------- */
+function gMenuHtml(){const n=t=>G.svc.filter(x=>x.tipe===t).length,T=(id,ic,tt,d,c,cl)=>`<button class="gtile ${cl}" onclick="gGo('${id}')"><span class="gti">${ico(ic)}</span><b>${tt}</b><span class="gtd">${d}</span>${c?`<span class="gtc">${c}</span>`:""}</button>`;
+ return `<div class="gsh" id="glayanan"><h2>Layanan untuk kontingen</h2></div><p class="mut" style="margin:-4px 0 14px">Panitia menyiapkan penginapan, konsumsi, dan transportasi untuk kontingen dari seluruh Indonesia. Pilih yang Anda butuhkan, bayar lewat transfer, lalu panitia mengonfirmasi.</p><div class="gmenu">${T("ginap","lodging","Penginapan","Hotel dan rumah dekat venue",G.lod.length?G.lod.length+" pilihan":"","t1")}${T("gkonsumsi","konsumsi","Konsumsi","Makan, snack, dan minuman selama acara",n("konsumsi")?n("konsumsi")+" menu":"","t2")}${T("gtrans","transport","Transportasi","Sewa bus atau mobil untuk kontingen",n("transport")?n("transport")+" kendaraan":"","t3")}${T("gkonf","bookings","Konfirmasi","Kirim bukti transfer dan unduh kwitansi","","t4")}</div>`}
+function gSvcSection(t){const l=G.svc.filter(x=>x.tipe===t),k=t==="konsumsi";
+ return `<div class="gsh" id="${k?"gkonsumsi":"gtrans"}"><h2>${k?"Konsumsi dari panitia":"Transportasi dari panitia"}</h2></div>`+(l.length?`<div class="glist">${l.map(x=>{const f=x.foto||[],h=sSisa(x)===0;return `<article class="gcard"><button class="gmain" onclick="sOpen('${x.id}')" aria-label="Lihat dan pesan ${esc(x.nama)}">${f.length?`<img loading="lazy" decoding="async" src="${esc(f[0])}" alt="Foto ${esc(x.nama)}" onerror="this.remove()">`:""}<span class="gnone ${f.length?"":"gnoi"}">${f.length?"":ico(t)}</span><span class="gpill">${esc(sPrice(x))}</span>${f.length>1?`<span class="gcnt">${f.length} foto</span>`:""}</button><div class="gbody"><h3>${esc(x.nama)}</h3><div class="gchips">${sChips(x)}</div>${x.ket?`<p class="gtx gket">${esc(x.ket)}</p>`:""}<button class="r" ${h?"disabled":""} onclick="sOpen('${x.id}')">${h?"Sudah habis":k?"Pesan konsumsi":"Sewa kendaraan"}</button></div></article>`}).join("")}</div>`:`<section class="card"><p style="margin:0">${k?"Pilihan konsumsi":"Pilihan transportasi"} belum tersedia. Hubungi panitia untuk kebutuhan khusus.</p></section>`)}
+
+/* ---------- Tamu: formulir pesanan ---------- */
+const SVF=["sv_k","sv_p","sv_h","sv_t","sv_j","sv_d","sv_o","sv_g","sv_m","sv_l","sv_x","sv_c"],sNum=id=>{const e=$("#"+id);return e?Math.floor(Number(e.value)||0):0};
+function sOpen(id){const x=gSvc(id);if(!x||sSisa(x)===0)return;G.m={svc:1,sid:id,n:-1,ph:0,step:1,f:{}};gShell();gMDraw()}
+function sSave(){const M=G.m;SVF.forEach(k=>{const e=$("#"+k);if(e)M.f[k]=e.value})}
+function sStep(k){const M=G.m;if(!M||G.busy)return;if(M.step===2)sSave();M.step=k;gMDraw();const d=$(".gdb");if(d)d.scrollTop=0;setTimeout(()=>{const f=$(k===2?"#sv_k":".gact .r");if(f)f.focus()},40)}
+function sTotal(x,j,d){const h=Number(x.harga)||0;return h>0?Math.round(h*j*(sPaket(x)?1:d)):0}
+function sOrder(x){const t=x.tipe==="transport",j=Math.max(0,sNum("sv_j")),d=sPaket(x)?0:Math.max(0,sNum("sv_d"));return{jumlah:j,hari:d,orang:t?Math.max(0,sNum("sv_o")):0,total:sTotal(x,j,Math.max(1,d)),use:t?j:j*Math.max(1,d)}}
+function sCalc(){const M=G.m,t=$("#sv_tot"),x=M&&M.svc&&gSvc(M.sid);if(!t||!x)return;const o=sOrder(x);t.innerHTML=x.harga>0&&o.jumlah>0?`Total tagihan: <b>${rp(o.total)}</b><span class="mut"> · ${o.jumlah} ${esc(sUnit(x))}${sPaket(x)?"":" × "+Math.max(1,o.hari)+" "+(x.tipe==="transport"?sDur(x):"hari")}</span>`:"Total tagihan muncul setelah jumlah diisi, atau diinformasikan panitia."}
+function sMDraw(){const M=G.m,m=$("#cmodal"),x=gSvc(M.sid);if(!x){gClose();return}
+ const t=x.tipe==="transport",f=x.foto||[],s=sSisa(x),u=sUnit(x),ph=f.length?((M.ph%f.length)+f.length)%f.length:0,
+ bar=`<ol class="gsteps" aria-label="Langkah pemesanan">${["Lihat","Formulir"].map((a,k)=>`<li class="${k+1===M.step?"on":k+1<M.step?"done":""}"><i>${k+1}</i>${a}</li>`).join("")}</ol>`;let body;
+ if(M.step===1)body=`<div class="gph">${f.length?`<img src="${esc(f[ph])}" alt="Foto ${esc(x.nama)} ${ph+1}" onerror="this.style.visibility='hidden'">${f.length>1?`<button class="gpv" onclick="gPh(-1)" aria-label="Foto sebelumnya">‹</button><button class="gpn" onclick="gPh(1)" aria-label="Foto berikutnya">›</button><span class="gphc">${ph+1} / ${f.length}</span>`:""}`:`<div class="gnone gnoi">${ico(x.tipe)}</div>`}</div>
+  ${f.length>1?`<div class="gth2">${f.map((p,k)=>`<button class="${k===ph?"on":""}" onclick="G.m.ph=${k};gMDraw()" aria-label="Foto ${k+1}"><img src="${esc(p)}" alt="" loading="lazy"></button>`).join("")}</div>`:'<div style="height:10px"></div>'}
+  <div class="gchips">${sChips(x)}</div><div class="gprice">${esc(sPrice(x))}</div>${x.ket?`<p class="gtx">${esc(x.ket)}</p>`:""}
+  <div class="gact"><button class="g" onclick="gClose()">Tutup</button><button class="r" ${s===0?"disabled":""} onclick="sStep(2)">${s===0?"Sudah habis":"Oke, lanjut pesan"}</button></div>`;
+ else{const L=gMine()[0]||{},d0={sv_k:L.kontingen,sv_p:L.pj,sv_h:L.hp,sv_t:L.ketua},v=k=>esc(M.f[k]??d0[k]??""),inp=(id,l,a)=>`<label for="${id}">${l}</label><input id="${id}" ${a}>`;
+  body=`<form onsubmit="sSubmit(event)"><p class="gnote"><b>${esc(x.nama)}</b> · ${esc(sPrice(x))}${s===null?"":" · sisa "+s+" "+u}</p>
+  ${inp("sv_k","Nama kontingen",`required maxlength="100" autocomplete="organization" value="${v("sv_k")}"`)}
+  ${inp("sv_p","Penanggung jawab",`required maxlength="100" autocomplete="name" value="${v("sv_p")}"`)}
+  ${inp("sv_h","No. WhatsApp penanggung jawab",`type="tel" inputmode="tel" required maxlength="30" autocomplete="tel" placeholder="08…" value="${v("sv_h")}"`)}
+  ${inp("sv_t","Ketua kontingen",`required maxlength="100" value="${v("sv_t")}"`)}
+  ${inp("sv_j",t?"Jumlah unit kendaraan":"Jumlah "+esc(u)+" per hari",`type="number" inputmode="numeric" min="${x.min||1}" step="1" required value="${v("sv_j")}" oninput="sCalc()"`)}
+  ${t?inp("sv_o","Jumlah penumpang",`type="number" inputmode="numeric" min="1" max="1000" step="1" required value="${v("sv_o")}" oninput="sCalc()"`):""}
+  ${sPaket(x)?"":inp("sv_d",t?"Jumlah "+sDur(x):"Jumlah hari konsumsi",`type="number" inputmode="numeric" min="1" max="60" step="1" required value="${v("sv_d")||1}" oninput="sCalc()"`)}
+  ${inp("sv_g",t?"Tanggal jemput":"Tanggal mulai pengantaran",`type="date" required min="${today()}" value="${v("sv_g")}"`)}
+  ${inp("sv_m",t?"Jam jemput":"Jam pengantaran (opsional)",`type="time" ${t?"required":""} value="${v("sv_m")}"`)}
+  ${inp("sv_l",t?"Titik jemput":"Lokasi pengantaran",`required maxlength="200" placeholder="${t?"Contoh: Bandara atau nama hotel":"Contoh: nama penginapan atau venue"}" value="${v("sv_l")}"`)}
+  ${t?inp("sv_x","Tujuan",`required maxlength="200" placeholder="Contoh: hotel ke GOR, lalu kembali" value="${v("sv_x")}"`):""}
+  <label for="sv_c">Catatan untuk panitia (opsional)</label><textarea id="sv_c" maxlength="500" style="min-height:80px" placeholder="${t?"Contoh: jumlah koper, kebutuhan khusus":"Contoh: halal, tanpa kacang, vegetarian"}">${v("sv_c")}</textarea>
+  <div class="gtotal" id="sv_tot" aria-live="polite"></div><p id="sv_err" role="alert" class="gerr"></p>
+  <div class="gact"><button type="button" class="g" onclick="sStep(1)">Kembali</button><button class="r" id="sv_b">Kirim pemesanan</button></div></form>`}
+ m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">${esc(x.nama)}</b><button class="gx" onclick="gClose()" aria-label="Tutup">×</button></div>${bar}<div class="gdb">${body}</div></div>`;if(M.step===2)sCalc()}
+async function sSubmit(e){e.preventDefault();const M=G.m;if(G.busy||!M)return;const x=gSvc(M.sid),er=$("#sv_err"),b=$("#sv_b"),v=i=>($("#"+i)||{value:""}).value.trim();er.textContent="";sSave();
+ if(!x){er.textContent="Layanan tidak ditemukan.";return}
+ const t=x.tipe==="transport",pk=sPaket(x),o=sOrder(x),u=sUnit(x),sisa=sSisa(x),int=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
+ if(!v("sv_k")||!v("sv_p")||!v("sv_h")||!v("sv_t")||!v("sv_l")||!v("sv_g")||(t&&(!v("sv_m")||!v("sv_x")))){er.textContent="Semua kolom wajib diisi.";return}
+ if(v("sv_h").replace(/\D/g,"").length<8){er.textContent="Nomor WhatsApp tidak valid.";return}
+ if(v("sv_g")<today()){er.textContent="Tanggal tidak boleh sebelum hari ini.";return}
+ if(!int(o.jumlah,x.min||1,t?1000:100000)){er.textContent=t?"Jumlah unit harus angka bulat minimal 1.":"Jumlah "+u+" minimal "+(x.min||1)+".";return}
+ if(!pk&&!int(o.hari,1,60)){er.textContent="Jumlah hari atau trip harus angka 1–60.";return}
+ if(t&&!int(o.orang,1,1000)){er.textContent="Jumlah penumpang harus angka 1–1000.";return}
+ if(t&&x.muat&&o.orang>o.jumlah*x.muat){er.textContent=o.jumlah+" unit hanya muat "+o.jumlah*x.muat+" orang. Tambah unit atau kurangi penumpang.";return}
+ if(sisa!==null&&o.use>sisa){er.textContent="Sisa "+u+" hanya "+sisa+". Kurangi jumlahnya.";return}
+ G.busy=true;b.disabled=true;b.textContent="Mengirim…";
+ const dt={ev:G.info.ev,svcId:x.id,tipe:x.tipe,item:x.nama,kontingen:v("sv_k"),pj:v("sv_p"),ketua:v("sv_t"),hp:v("sv_h"),jumlah:o.jumlah,harga:Number(x.harga)||0,satuan:x.satuan||"",tgl:v("sv_g"),lokasi:v("sv_l"),total:o.total,status:"baru",at:firebase.firestore.FieldValue.serverTimestamp()};
+ if(!pk)dt.hari=o.hari;if(v("sv_m"))dt.jam=v("sv_m");if(t){dt.tujuan=v("sv_x");dt.orang=o.orang}if(v("sv_c"))dt.pesan=v("sv_c");
+ try{const ref=CF.fs.collection(GORD).doc();await ref.set(dt);
+  const bk={id:ref.id,ev:G.info.ev,kode:ref.id.slice(0,6).toUpperCase(),at:new Date().toISOString(),layanan:x.tipe,kontingen:dt.kontingen,pj:dt.pj,hp:dt.hp,ketua:dt.ketua,lodging:x.nama,unit:u,jumlah:o.jumlah,hari:dt.hari||0,tgl:dt.tgl,jam:dt.jam||"",lokasi:dt.lokasi,tujuan:dt.tujuan||"",orang:dt.orang||0,harga:dt.harga,satuan:dt.satuan,total:o.total,pesan:dt.pesan||"",proof:false};
+  try{await CF.fs.collection(GCODE).doc(bk.kode).set({ev:bk.ev,bid:bk.id,kontingen:bk.kontingen,lodging:SVN[x.tipe]+": "+x.nama,total:o.total,status:"baru",at:firebase.firestore.FieldValue.serverTimestamp()})}catch(e3){}
+  gMineSave(bk);M.bk=bk;M.step=4;G.busy=false;gMDraw();gMineDraw()}
+ catch(x2){er.textContent=x2.code==="permission-denied"?"Pemesanan ditolak. Rules database belum diperbarui, hubungi panitia.":fbErr(x2);b.disabled=false;b.textContent="Kirim pemesanan";G.busy=false}}
+function sLines(bk){const t=bk.layanan==="transport",dur=bk.satuan==="unit / trip"?"trip":"hari",dd=bk.tgl?fdate(bk.tgl)+(bk.jam?" · "+bk.jam.replace(":",".")+" WIB":""):"-",
+ L=[["Layanan",SVN[bk.layanan]+": "+bk.lodging],["Pesanan",bk.jumlah+" "+bk.unit+(bk.hari?" × "+bk.hari+" "+(t?dur:"hari"):"")]];
+ if(t)L.push(["Jumlah penumpang",bk.orang+" orang"]);L.push([t?"Waktu jemput":"Waktu antar",dd],[t?"Titik jemput":"Lokasi antar",bk.lokasi]);if(t)L.push(["Tujuan",bk.tujuan]);if(bk.pesan)L.push(["Catatan",bk.pesan]);
+ L.push(["Harga",bk.harga>0?rp(bk.harga)+" / "+bk.satuan:"Hubungi panitia"],["Total tagihan",bk.total>0?rp(bk.total):"Diinformasikan panitia"]);return L}
+
+/* ---------- Panitia: katalog konsumsi & transportasi ---------- */
+async function svcPage(t){const H=SVN[t];if(!gNeed(H))return;if(SV.tipe!==t){SV.tipe=t;SV.id=null}$("#app").innerHTML=`<h2>${H}</h2><div class="card">Memuat…</div>`;
+ try{SV.list=(await gSvcList(db.active)).filter(x=>x.tipe===t)}catch(x){$("#app").innerHTML=`<h2>${H}</h2><div class="card">${esc(gErr(x))}</div>`;return}
+ if(location.hash==="#"+t)svcDraw(t)}
+function svcDraw(t){const x=SV.list.find(l=>l.id===SV.id)||{};if(!x.id)SV.id=null;SV.photos=(x.foto||[]).slice();const k=t==="transport",
+ f=(id,l,v,a="")=>`<div><label for="${id}">${l}</label><input id="${id}" value="${esc(v??"")}" ${a}></div>`,
+ sel=(id,l,ops,cur)=>`<div><label for="${id}">${l}</label><select id="${id}">${ops.map(o=>`<option ${o===cur?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
+ $("#app").innerHTML=`<h2>${SVN[t]}</h2>
+ <div class="card"><b>${SV.id?"Edit ":"Tambah "}${k?"kendaraan":"menu konsumsi"}</b>
+  <div class="row">${f("sa_n",k?"Nama kendaraan":"Nama menu atau paket",x.nama,`maxlength="100" placeholder="${k?"Contoh: Bus pariwisata 50 seat":"Contoh: Nasi box ayam bakar"}"`)}${sel("sa_k",k?"Jenis kendaraan":"Kategori",SVK[t],x.kategori)}</div>
+  <div class="row">${f("sa_h","Harga (Rp)",x.harga,'type="number" min="0"')}${sel("sa_s","Harga per",SVS[t],x.satuan)}${k?f("sa_m","Muat berapa penumpang per unit",x.muat,'type="number" min="1"'):f("sa_o","Pesanan minimal (opsional)",x.min,'type="number" min="1"')}${f("sa_c",k?"Jumlah armada (opsional)":"Stok total (opsional)",x.kapasitas,'type="number" min="1"')}</div>
+  ${k?f("sa_i","Sudah termasuk (opsional)",x.incl,'maxlength="100" placeholder="Contoh: sopir dan BBM"'):""}
+  <label for="sa_t">${k?"Keterangan atau fasilitas":"Isi menu atau keterangan"} (opsional)</label><textarea id="sa_t" style="min-height:80px">${esc(x.ket||"")}</textarea>
+  <label for="sa_f">Foto (maks. 4, opsional) <span class="mut">— disimpan di Google Drive, folder Penginapan</span></label>${driveOK("penginapan")?"":'<div class="note warn">Link App atau link folder Penginapan belum diatur. <a href="#drive">Atur di Pengaturan › Google Drive</a>.</div>'}<input id="sa_f" type="file" accept="image/*" multiple onchange="svcPhotos(this)"><div id="sa_p" class="lprev"></div>
+  <p class="mut" style="margin:10px 0 0">${k?"Kosongkan jumlah armada jika ketersediaan diatur per tanggal oleh panitia.":"Kosongkan stok jika porsi tidak dibatasi."} Jika harga 0, tamu diminta menghubungi panitia.</p>
+  <p style="display:flex;gap:8px;margin:14px 0 0"><button class="r" id="sa_b" onclick="svcSave()">${SV.id?"Simpan perubahan":"Simpan"}</button>${SV.id?'<button class="g" onclick="svcEdit(null)">Batal</button>':""}</p></div>
+ <div class="card">${SV.list.length?`<div class="tw"><table><tr><th>Foto</th><th>Nama</th><th>Stok</th><th>Harga</th><th></th></tr>${SV.list.map((l,i)=>`<tr><td>${l.foto&&l.foto[0]?`<img class="lthumb" src="${esc(l.foto[0])}" alt="">`:"-"}</td><td><b>${esc(l.nama)}</b> <span class="tag">${esc(l.kategori||"")}</span>${k&&l.muat?`<br><span class="mut">Muat ${l.muat} orang${l.incl?" · "+esc(l.incl):""}</span>`:l.min?`<br><span class="mut">Min. ${l.min} ${esc(l.satuan)}</span>`:""}</td><td>${l.kapasitas==null?"Tidak dibatasi":l.kapasitas+" "+esc(sUnit(l))+'<br><span class="mut">terpakai '+(l.terisi||0)+"</span>"}</td><td>${esc(sPrice(l))}</td><td><button class="g" onclick="svcEdit(${i})">Edit</button> <button class="g" onclick="svcDel(${i})">Hapus</button></td></tr>`).join("")}</table></div>`:`<div class="empty">Belum ada ${k?"kendaraan":"menu konsumsi"} untuk kejuaraan ini.</div>`}</div>
+ <p class="mut">Tampil di halaman tamu setelah kejuaraan ini diterbitkan di menu <a href="#guestpage">Halaman Tamu</a>. Pesanan yang masuk ada di <a href="#orders">Pesanan Konsumsi &amp; Transport</a>.</p>`;svcPrev()}
+function svcPrev(){const e=$("#sa_p");if(e)e.innerHTML=SV.photos.map((u,i)=>`<figure><img src="${esc(u)}" alt="Foto ${i+1}"><button class="g" onclick="SV.photos.splice(${i},1);svcPrev()">Hapus</button></figure>`).join("")}
+async function svcPhotos(inp){const files=[...inp.files];inp.value="";
+ if(!driveOK("penginapan")){if(confirm("Link App atau link folder Penginapan belum diatur. Buka Pengaturan › Google Drive sekarang?"))location.hash="drive";return}
+ const st=$("#sa_p");let warn=false;
+ for(const f of files){if(SV.photos.length>=4){alert("Maksimal 4 foto.");break}
+  try{st.insertAdjacentHTML("beforeend",'<p class="mut" id="sa_up">Mengunggah '+esc(f.name)+" ke Google Drive…</p>");
+   const jpg=await gImg(f,1600,900000),blob=await(await fetch(jpg)).blob(),r=await driveSend("penginapan",{name:SVN[SV.tipe]+" - "+(($("#sa_n")&&$("#sa_n").value.trim())||"foto")+" - "+Date.now()+".jpg",mime:"image/jpeg",data:await blobB64(blob),share:true});
+   drvLog("penginapan",r);if(r.shared===false)warn=true;SV.photos.push("https://drive.google.com/thumbnail?id="+r.id+"&sz=w1400")}
+  catch(x){alert(x.code||!/^Gagal|^Tidak|^Link|^Apps/.test(x.message)?x.message:driveErr(x))}
+  const u=$("#sa_up");if(u)u.remove()}
+ if(warn)alert("Foto tersimpan, tetapi Google tidak mengizinkan link publik (kebijakan akun). Foto mungkin tidak tampil bagi tamu.");svcPrev()}
+function svcEdit(i){SV.id=i===null?null:SV.list[i].id;svcDraw(SV.tipe);window.scrollTo(0,0)}
+async function svcSave(){const t=SV.tipe,k=t==="transport",v=i=>$("#"+i).value.trim(),b=$("#sa_b"),h=Number(v("sa_h")),opt=id=>v(id)===""?null:Math.round(Number(v(id)));
+ if(!v("sa_n")){alert("Nama wajib diisi.");return}
+ if(v("sa_h")===""||!(h>=0)){alert("Isi harga (0 jika harga ditanyakan ke panitia).");return}
+ const cap=opt("sa_c"),mu=k?opt("sa_m"):null,mn=k?null:opt("sa_o");
+ if(cap!==null&&!(cap>=1)){alert("Stok atau jumlah armada harus angka bulat minimal 1, atau kosongkan.");return}
+ if(k&&!(mu>=1)){alert("Isi berapa penumpang yang muat per unit.");return}
+ if(mn!==null&&!(mn>=1)){alert("Pesanan minimal harus angka minimal 1, atau kosongkan.");return}
+ b.disabled=true;
+ try{const d={ev:db.active,tipe:t,nama:v("sa_n"),kategori:v("sa_k"),harga:h,satuan:v("sa_s"),kapasitas:cap,muat:mu,min:mn,incl:k?v("sa_i"):"",ket:v("sa_t"),foto:SV.photos},col=CF.fs.collection(GSVC);
+  if(SV.id)await col.doc(SV.id).update(d);else await col.doc().set(Object.assign(d,{terisi:0}));SV.id=null;fbNote("Tersimpan");svcPage(t)}
+ catch(x){alert(gErr(x));b.disabled=false}}
+async function svcDel(i){const l=SV.list[i];if(!confirm("Hapus "+l.nama+"? Pesanan yang sudah masuk tetap tersimpan."))return;try{await CF.fs.collection(GSVC).doc(l.id).delete();SV.id=null;svcPage(SV.tipe)}catch(x){alert(gErr(x))}}
+
+/* ---------- Panitia: pesanan konsumsi & transportasi ---------- */
+async function ordersPage(){const H="Pesanan Konsumsi &amp; Transport";if(!gNeed(H))return;$("#app").innerHTML=`<h2>${H}</h2><div class="card">Memuat…</div>`;
+ try{const s=await CF.fs.collection(GORD).where("ev","==",db.active).get();OR=s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((b.at&&b.at.seconds)||0)-((a.at&&a.at.seconds)||0))}catch(x){$("#app").innerHTML=`<h2>${H}</h2><div class="card">${esc(gErr(x))}</div>`;return}
+ BKP={};BKPE=false;try{const ps=await CF.fs.collection(GPROOF).where("ev","==",db.active).get();ps.docs.forEach(d=>{BKP[d.id]=d.data()})}catch(x){BKPE=true}
+ if(location.hash==="#orders")orDraw()}
+const orDet=o=>[o.tgl?fdate(o.tgl)+(o.jam?" · "+o.jam.replace(":",".")+" WIB":""):"",o.lokasi?(o.tipe==="transport"?"Jemput: ":"Antar: ")+o.lokasi:"",o.tujuan?"Tujuan: "+o.tujuan:"",o.pesan?"Catatan: "+o.pesan:""].filter(Boolean).map(esc).join("<br>");
+function orDraw(){const L=OR.filter(o=>ORF==="all"||o.tipe===ORF),cnt=s=>OR.filter(o=>o.status===s).length,nop=OR.filter(o=>o.status==="baru"&&!BKP[o.id]).length;
+ $("#app").innerHTML=`<h2>Pesanan Konsumsi &amp; Transport</h2><div class="grid"><div class="card stat"><b>${OR.length}</b><span>Total pesanan</span></div><div class="card stat"><b>${cnt("baru")}</b><span>Menunggu konfirmasi</span></div><div class="card stat"><b>${nop}</b><span>Belum ada bukti transfer</span></div><div class="card stat"><b>${cnt("ok")}</b><span>Dikonfirmasi</span></div></div>
+ <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="g" onclick="ordersPage()">Muat ulang</button><select style="width:auto" aria-label="Filter layanan" onchange="ORF=this.value;orDraw()">${[["all","Semua layanan"],["konsumsi","Konsumsi"],["transport","Transportasi"]].map(([a,b])=>`<option value="${a}" ${a===ORF?"selected":""}>${b}</option>`).join("")}</select>${OR.length?'<button class="g" onclick="orXls()">Unduh Excel</button>':""}</p>
+ ${BKPE?'<div class="note warn">Bukti transfer belum bisa dibaca. Admin perlu menempel Rules terbaru (Pengaturan › Database) lalu Publish.</div>':""}
+ <div class="card">${L.length?`<div class="tw"><table><tr><th>Kode</th><th>Kontingen</th><th>Layanan</th><th>Pesanan</th><th>Total</th><th>Bukti transfer</th><th>Status</th><th></th></tr>${L.map(o=>{const i=OR.indexOf(o);return `<tr><td><b>${esc(o.id.slice(0,6).toUpperCase())}</b><br><span class="mut">${bkTime(o.at)}</span></td><td><b>${esc(o.kontingen)}</b><br><span class="mut">PJ ${esc(o.pj)}${o.hp?" · "+esc(o.hp):""}<br>Ketua ${esc(o.ketua)}</span></td><td><span class="tag">${SVN[o.tipe]||""}</span> <b>${esc(o.item)}</b><br><span class="mut">${orDet(o)}</span></td><td>${o.jumlah} ${esc(sUnit(o))}${o.hari?" × "+o.hari+" "+(o.tipe==="transport"?sDur(o):"hari"):""}${o.orang?'<br><span class="mut">'+o.orang+" penumpang</span>":""}</td><td>${o.total>0?rp(o.total):"-"}</td><td>${BKP[o.id]?`<button class="g" onclick="orProof(${i})">Lihat bukti</button>`:'<span class="tag">Belum ada</span>'}</td><td><span class="tag">${BST[o.status]||""}</span>${o.paid?'<br><span class="tag">Lunas</span>':""}</td><td>${o.status!=="batal"?`<button class="${o.paid?"g":"r"}" onclick="orPay(${i})">${o.paid?"Kwitansi":"Terima lunas"}</button> `:""}${o.status!=="ok"?`<button class="r" onclick="orSet(${i},'ok')">Konfirmasi</button> `:""}${o.status!=="batal"?`<button class="g" onclick="orSet(${i},'batal')">Tolak</button> `:""}<button class="g" onclick="orSet(${i},null)">Hapus</button></td></tr>`}).join("")}</table></div>`:'<div class="empty">Belum ada pesanan masuk.</div>'}</div>
+ <p class="mut">Stok konsumsi dan armada di halaman tamu berkurang setelah pesanan dikonfirmasi. Periksa bukti transfer dan jadwal sebelum mengonfirmasi.</p>`}
+async function orSet(i,st){const b=OR[i];
+ if(st==="ok"&&!BKP[b.id]&&!confirm("Pesanan ini belum punya bukti transfer. Tetap dikonfirmasi?"))return;
+ if(st!=="ok"&&!confirm((st?"Tolak":"Hapus")+" pesanan "+b.kontingen+"?"))return;
+ try{await CF.fs.runTransaction(async tx=>{const br=CF.fs.collection(GORD).doc(b.id),sr=CF.fs.collection(GSVC).doc(b.svcId),bs=await tx.get(br),ss=await tx.get(sr);if(!bs.exists)return;
+   const cur=bs.data(),use=sUse(cur),delta=(st==="ok"?use:0)-(cur.status==="ok"?use:0);
+   if(st==="ok"&&!ss.exists)throw new Error("Layanan ini sudah dihapus dari katalog.");
+   if(ss.exists&&delta){const l=ss.data(),t=(l.terisi||0)+delta;if(delta>0&&l.kapasitas!=null&&t>l.kapasitas)throw new Error("Stok tidak cukup. Sisa "+(l.kapasitas-(l.terisi||0))+" "+sUnit(l)+", pesanan "+use+".");tx.update(sr,{terisi:Math.max(0,t)})}
+   if(st)tx.update(br,{status:st});else tx.delete(br)});
+  if(!st&&BKP[b.id])try{await CF.fs.collection(GPROOF).doc(b.id).delete()}catch(e){}
+  ordersPage()}catch(x){alert(x.code?gErr(x):x.message)}}
+async function orPay(i){const b=OR[i],lab=SVN[b.tipe]+": "+b.item;let p=b.paid;
+ if(!p){if(!BKP[b.id]&&!confirm("Pesanan ini belum punya bukti transfer. Tetap dicatat lunas?"))return;
+  const v=prompt("Jumlah yang diterima (Rp) dari "+b.kontingen,b.total||"");if(v===null)return;const jml=Math.round(Number(String(v).replace(/\D/g,"")));if(!(jml>0)){alert("Jumlah tidak valid.");return}
+  const code=b.id.slice(0,6).toUpperCase(),tgl=today();p={jml,tgl,noKw:"KW/"+tgl.slice(0,4)+"/"+code};
+  try{await CF.fs.collection(GORD).doc(b.id).update({paid:p});await CF.fs.collection(GCODE).doc(code).set({ev:b.ev,bid:b.id,kontingen:b.kontingen,pj:b.pj,lodging:lab,total:Number(b.total)||0,status:"lunas",paid:p,at:firebase.firestore.FieldValue.serverTimestamp()})}
+  catch(x){alert(x.code?gErr(x):x.message);return}
+  b.paid=p;orDraw()}
+ bkKw({id:b.id,kontingen:b.kontingen,pj:b.pj,lodging:lab,paid:p})}
+function orProof(i){const b=OR[i],p=BKP[b.id];if(!p)return;const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)bkProofClose()};
+ m.innerHTML=`<div class="gdlg" role="document"><div class="gdh"><b id="cmt">Bukti transfer · ${esc(b.id.slice(0,6).toUpperCase())}</b><button class="gx" onclick="bkProofClose()" aria-label="Tutup">×</button></div><div class="gdb"><p class="gnote"><b>${esc(b.kontingen)}</b> · ${esc(b.item)}<br>Total tagihan: ${b.total>0?rp(b.total):"-"}</p><img src="${esc(p.img)}" alt="Bukti transfer" style="width:100%;border-radius:12px;border:1px solid var(--line)"><div class="gact"><button class="g" onclick="orProofDel(${i})">Hapus bukti</button><a class="gbtn" style="flex:1;text-align:center" href="${esc(p.img)}" download="Bukti-transfer-${esc(b.id.slice(0,6).toUpperCase())}.jpg">Unduh</a><button class="r" onclick="bkProofClose()">Tutup</button></div></div></div>`}
+async function orProofDel(i){const b=OR[i];if(!confirm("Hapus bukti transfer ini? Kontingen bisa mengunggah ulang."))return;try{await CF.fs.collection(GPROOF).doc(b.id).delete();bkProofClose();ordersPage()}catch(x){alert(gErr(x))}}
+function orXls(){const td=v=>`<td style="mso-number-format:'\\@'">${esc(v)}</td>`;
+ const h=`<html><head><meta charset="utf-8"></head><body><h3>Pesanan Konsumsi dan Transportasi - ${esc(ev().name)}</h3><table border="1"><tr><th>Kode</th><th>Waktu</th><th>Kontingen</th><th>Penanggung jawab</th><th>WhatsApp</th><th>Ketua kontingen</th><th>Layanan</th><th>Item</th><th>Jumlah</th><th>Satuan</th><th>Hari / trip</th><th>Penumpang</th><th>Tanggal</th><th>Jam</th><th>Lokasi</th><th>Tujuan</th><th>Catatan</th><th>Total tagihan</th><th>Bukti transfer</th><th>Status</th></tr>${OR.map(o=>`<tr>${td(o.id.slice(0,6).toUpperCase())}${td(bkTime(o.at))}${td(o.kontingen)}${td(o.pj)}${td(o.hp||"")}${td(o.ketua)}${td(SVN[o.tipe]||"")}${td(o.item)}<td>${Number(o.jumlah)}</td>${td(sUnit(o))}<td>${o.hari||""}</td><td>${o.orang||""}</td>${td(o.tgl||"")}${td(o.jam||"")}${td(o.lokasi||"")}${td(o.tujuan||"")}${td(o.pesan||"")}<td>${Number(o.total)||0}</td>${td(BKP[o.id]?"Ada":"Belum")}${td(BST[o.status])}</tr>`).join("")}</table></body></html>`;
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+h],{type:"application/vnd.ms-excel;charset=utf-8"}));a.download="Pesanan-konsumsi-transport.xls";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+
 
 fbInit();
 
