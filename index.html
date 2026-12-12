@@ -291,6 +291,13 @@ button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:1
 @media(max-width:700px){.wshero{width:92px}.ghero .gfacts{clear:both}}
 .wsprev{display:block;max-width:220px;max-height:260px;object-fit:contain;margin:8px 0}.wsdash{width:76px;height:76px;object-fit:contain}
 .pwwrap{display:flex;gap:6px;align-items:center}.pwwrap input{flex:1;min-width:0}button.pweye{flex:0 0 auto;display:inline-grid;place-items:center;width:42px;height:42px;min-height:0;padding:0;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--tx);cursor:pointer}.pwv{font-family:ui-monospace,monospace}
+#ntw{position:fixed;right:16px;bottom:74px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px}button.ntbell{position:relative;width:52px;height:52px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:var(--ink);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer}
+.ntb{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font-size:12px;line-height:20px;text-align:center}.ntbell .ntb{position:absolute;top:-4px;right:-4px}#nav a .ntb{margin-left:auto}
+.ntp{width:min(320px,calc(100vw - 32px));max-height:min(420px,60vh);overflow:auto;background:#fff;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+button.nti{display:block;width:100%;text-align:left;background:#fff;color:var(--tx);border:0;border-top:1px solid var(--line);border-radius:0;padding:8px 0;margin:6px 0 0;cursor:pointer}.nti span,.nti small{display:block;font-weight:400}.nti small{color:var(--mut)}
+#nttoast{position:fixed;left:50%;transform:translateX(-50%);top:14px;z-index:80;width:min(520px,calc(100vw - 24px));display:flex;gap:8px;align-items:center;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35)}#nttoast span{flex:1}
+@media(max-width:900px){#ntw{bottom:150px;right:12px}}
+body.guest #ntw,body.guest #nttoast,body.locked #ntw,body.locked #nttoast{display:none}@media print{#ntw,#nttoast{display:none!important}}
 </style>
 <style>.sheet{position:relative;z-index:0}.kjb{margin:0 0 5mm}.kjb svg{display:block;width:100%;height:auto}.kjad{margin:1.5mm 0 0;text-align:center;font-size:11px;line-height:1.35;white-space:pre-line}.kjwm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:60%;z-index:-1;pointer-events:none}</style></head>
 <body class="locked">
@@ -1556,6 +1563,43 @@ async function mascotUp(inp){const f=inp.files[0];inp.value="";if(!f)return;cons
   e.maskot=e.maskot||{};e.maskot.img="https://drive.google.com/thumbnail?id="+r.id+"&sz=w1000";save();mascotPage();wsSave();
   if(r.shared===false)alert("Gambar tersimpan, tetapi Google tidak mengizinkan link publik. Maskot mungkin tidak tampil bagi tamu.")}catch(x){$("#wsst").textContent="";alert(driveErr(x))}}
 function mascotDel(){if(!confirm("Hapus maskot dari aplikasi? File di Google Drive tidak ikut terhapus."))return;delete ev().maskot;mascotPage();wsSave()}
+
+/* ===== Notifikasi pesanan masuk untuk panitia ===== */
+const NT={uid:null,un:[],lod:[],svc:[],prf:[],got:{},known:null,open:false,ac:null};
+const ntKey=()=>"eams_nt_"+NT.uid;
+function ntRead(){try{return JSON.parse(localStorage.getItem(ntKey()))||{}}catch(e){return{}}}
+function ntStop(){NT.un.forEach(f=>f());Object.assign(NT,{uid:null,un:[],lod:[],svc:[],prf:[],got:{},known:null,open:false,err:false});ntDraw()}
+function ntStart(){NT.uid=CF.user.uid;const saved=ntRead(),since=saved.since||Date.now()-864e5*3;
+ const sub=(q,k)=>NT.un.push(q.onSnapshot(s=>{NT[k]=s.docs.map(d=>{const x=d.data();return{id:d.id,k,who:x.kontingen||"",what:k==="lod"?x.lodging:k==="svc"?x.item:"Bukti transfer "+(x.kode||""),at:x.at&&x.at.seconds?x.at.seconds*1000:Date.now()}});NT.got[k]=1;ntCheck()},()=>{NT.err=true;NT.got[k]=1;ntCheck()}));
+ sub(CF.fs.collection(GBOOK).where("status","==","baru"),"lod");sub(CF.fs.collection(GORD).where("status","==","baru"),"svc");
+ sub(CF.fs.collection(GPROOF).where("at",">",new Date(since)),"prf")}
+const ntAll=()=>[...NT.lod,...NT.svc,...NT.prf].sort((a,b)=>b.at-a.at);
+function ntCheck(){if(Object.keys(NT.got).length<3){return}
+ const saved=ntRead(),seen=new Set(NT.known||saved.ids||[]),baru=ntAll().filter(x=>!seen.has(x.k+x.id));
+ NT.known=[...new Set([...seen,...ntAll().map(x=>x.k+x.id)])].slice(-600);
+ try{localStorage.setItem(ntKey(),JSON.stringify({ids:NT.known,since:saved.since||Date.now()-864e5*3}))}catch(e){}
+ ntDraw();if(!baru.length)return;
+ const x=baru[0],t=baru.length>1?baru.length+" pesanan atau bukti transfer baru masuk":(x.k==="prf"?"Bukti transfer masuk dari ":"Pesanan baru dari ")+x.who+(x.k==="prf"?"":": "+x.what);
+ ntToast(t,ntPage(x));ntBeep();
+ if(window.Notification&&Notification.permission==="granted")try{const n=new Notification("Pesanan masuk",{body:t,icon:APPLOGO,tag:"eams-order"});n.onclick=()=>{window.focus();ntGo(ntPage(x));n.close()}}catch(e){}
+ if((location.hash==="#bookings"||location.hash==="#orders")&&$("#cmodal").style.display!=="flex")route()}
+const ntPage=x=>x.k==="lod"||(x.k==="prf"&&NT.lod.some(a=>a.id===x.id))?"bookings":"orders";
+function ntGo(p){NT.open=false;const t=$("#nttoast");if(t)t.remove();if(location.hash==="#"+p)route();else location.hash=p;ntDraw()}
+function ntToast(t,p){let e=$("#nttoast");if(!e){e=document.body.appendChild(document.createElement("div"));e.id="nttoast";e.setAttribute("role","alert")}
+ e.innerHTML=`<span>${esc(t)}</span><button class="r" onclick="ntGo('${p}')">Lihat</button><button class="g" onclick="this.parentNode.remove()">Tutup</button>`}
+function ntBeep(){try{const a=NT.ac||(NT.ac=new(window.AudioContext||window.webkitAudioContext)());a.resume();[880,1175].forEach((f,n)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+n*.18;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.3)})}catch(e){}}
+document.addEventListener("pointerdown",()=>{try{NT.ac=NT.ac||new(window.AudioContext||window.webkitAudioContext)();NT.ac.resume()}catch(e){}},{once:true});
+function ntToggle(){NT.open=!NT.open;ntDraw()}
+function ntAsk(){Notification.requestPermission().then(ntDraw)}
+function ntBadge(){[["bookings",NT.lod.length],["orders",NT.svc.length]].forEach(([p,n])=>{const a=document.querySelector(`#nav a[href="#${p}"]`);if(!a)return;let b=a.querySelector(".ntb");if(!n){if(b)b.remove();return}if(!b){b=a.appendChild(document.createElement("b"));b.className="ntb"}b.textContent=n})}
+function ntDraw(){ntBadge();let w=$("#ntw");if(!NT.uid){if(w)w.remove();const t=$("#nttoast");if(t)t.remove();document.title=document.title.replace(/^\(\d+\) /,"");return}
+ if(!w){w=document.body.appendChild(document.createElement("div"));w.id="ntw"}
+ const n=NT.lod.length+NT.svc.length,all=ntAll().slice(0,20),perm=window.Notification?Notification.permission:"";
+ document.title=(n?"("+n+") ":"")+document.title.replace(/^\(\d+\) /,"");
+ w.innerHTML=`${NT.open?`<div class="ntp"><b>Menunggu konfirmasi: ${n}</b>${NT.err?'<p class="note warn">Sebagian notifikasi tidak bisa dibaca. Periksa Rules database.</p>':""}${all.length?all.map(x=>`<button class="nti" onclick="ntGo('${ntPage(x)}')"><b>${esc(x.who)}</b><span>${esc(x.what||"")}</span><small>${esc(new Date(x.at).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</small></button>`).join(""):'<p class="mut">Belum ada pesanan baru.</p>'}${perm==="default"?'<button class="g" onclick="ntAsk()">Aktifkan notifikasi perangkat</button>':perm==="denied"?'<p class="mut">Notifikasi perangkat diblokir di pengaturan browser.</p>':""}</div>`:""}
+ <button class="ntbell" onclick="ntToggle()" aria-expanded="${NT.open}" aria-label="Pesanan masuk: ${n}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21a2 2 0 0 0 4 0"/></svg>${n?`<b class="ntb">${n}</b>`:""}</button>`}
+new MutationObserver(ntBadge).observe(document.getElementById("nav"),{childList:true});
+setInterval(()=>{const u=typeof CF!=="undefined"&&CF&&CF.user&&CF.prof&&CF.prof.active&&CF.syncReady?CF.user.uid:null;if(NT.uid&&NT.uid!==u)ntStop();if(u&&!NT.uid)ntStart()},1500);
 
 /* ===== Peta: titik penginapan dan venue ===== */
 var GV={photos:[],n:[],j:[]};
