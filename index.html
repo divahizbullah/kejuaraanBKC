@@ -282,7 +282,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:1
 #kfres:not(:empty){margin:14px auto 0;max-width:520px;background:#fff;color:var(--tx);border-radius:14px;padding:14px;text-align:left}
 .wsmap{display:block;width:100%;height:200px;border:0;border-radius:12px;background:#e9ecf2;margin:10px 0 0}.wsrow{cursor:pointer}.wsm:empty{display:none}
 .wsph{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0}.wsph figure{flex:0 0 100%;margin:0;scroll-snap-align:start;position:relative}.wsph img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.wsph figcaption{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;font-size:11px;color:#fff;background:rgba(17,21,29,.65)}
-.wslist{display:grid;gap:16px;margin-bottom:16px}#guest .wsrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.wsleft{position:relative;min-width:0;min-height:220px;background:#e9ecf2}.wsleft::before{content:"Belum ada foto";position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px}.wsleft .wsph{position:absolute;inset:0}.wsleft .wsph figure{height:100%}.wsleft .wsph img{height:100%;aspect-ratio:auto}
+.wslist{display:grid;gap:16px;margin-bottom:16px}#guest .wsrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.wsleft{position:relative;min-width:0;min-height:220px;background:#e9ecf2}.wsnote{flex:1;align-self:center;margin:0;padding:12px;text-align:center;color:var(--mut);font-size:13px}.wsleft .wsph{position:absolute;inset:0}.wsleft .wsph figure{height:100%}.wsleft .wsph img{height:100%;aspect-ratio:auto}
 @media(max-width:640px){#guest .wsrow{grid-template-columns:minmax(0,1fr)}.wsleft{aspect-ratio:4/3;min-height:0}}
 .wsitem{border-top:1px solid var(--line);padding:14px 0}.wsitem .wsph{margin:8px 0}.wsitem .wsph figure{flex-basis:220px}
 .wsact{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:10px}
@@ -1440,13 +1440,23 @@ async function wsSave(){save();const t=await gSyncPub(),e=$("#wsst");if(e)e.text
 /* foto Google Maps diambil langsung saat tampil (tidak disalin), lengkap dengan nama pemotretnya */
 async function wsApi(url,key,mask,body){const r=await fetch("https://places.googleapis.com/v1/"+url,{method:body?"POST":"GET",headers:{"X-Goog-Api-Key":key,"X-Goog-FieldMask":mask,...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined}),j=await r.json().catch(()=>({}));
  if(!r.ok)throw new Error((j.error&&j.error.message)||"Google menolak permintaan ("+r.status+")");return j}
-async function wsGPhotos(el,pid,key){try{const p=WSPH[pid]||(WSPH[pid]=wsApi("places/"+encodeURIComponent(pid),key,"photos"));
- const f=((await p).photos||[]).slice(0,4);if(!f.length)return;
- el.innerHTML=f.map(x=>{const u="https://places.googleapis.com/v1/"+x.name+"/media?maxWidthPx=800&key="+encodeURIComponent(key),by=(x.authorAttributions||[]).map(a=>a.displayName).join(", ");return `<figure><img loading="lazy" src="${esc(u)}" alt="Foto tempat" onerror="this.parentNode.remove()"><figcaption>${by?"Foto: "+esc(by)+" · ":""}Google Maps</figcaption></figure>`}).join("")}catch(x){delete WSPH[pid];el.innerHTML=""}}
-function wsFill(root,key){if(!key)return;const els=root.querySelectorAll("[data-pid]");
+const wsAdmin=()=>!document.body.classList.contains("guest");
+const wsNote=t=>`<p class="wsnote">${esc(t)}</p>`;
+async function wsGPhotos(el,pid,key){const fail=m=>{el.innerHTML=wsNote(wsAdmin()?"Foto gagal dimuat: "+m:"Foto belum tersedia")};
+ try{const p=WSPH[pid]||(WSPH[pid]=wsApi("places/"+encodeURIComponent(pid),key,"photos"));
+ const f=((await p).photos||[]).slice(0,4);if(!f.length){el.innerHTML=wsNote("Belum ada foto di Google Maps");return}
+ el.innerHTML=f.map(x=>{const u="https://places.googleapis.com/v1/"+x.name+"/media?maxWidthPx=800&key="+encodeURIComponent(key),by=(x.authorAttributions||[]).map(a=>a.displayName).join(", ");return `<figure><img src="${esc(u)}" alt="Foto tempat"><figcaption>${by?"Foto: "+esc(by)+" · ":""}Google Maps</figcaption></figure>`}).join("");
+ const im=el.querySelector("img");im.onerror=()=>fail("Google menolak gambar. Periksa batasan API key dan kuota.")}catch(x){delete WSPH[pid];fail(x.message)}}
+/* tempat yang diketik manual dicocokkan ke Google Maps supaya fotonya ikut tampil */
+async function wsMatch(){const e=ev(),key=db.gkey;if(!key||WS.matching)return;const L=(e.wisata||[]).filter(x=>!x.pid&&!x.nomatch);if(!L.length)return;WS.matching=true;let n=0;const v=gMapInfo(e.wpt||WS.pt);
+ for(const x of L){try{const c=x.lat!=null?x:v,j=await wsApi("places:searchText",key,"places.id,places.displayName,places.formattedAddress",{textQuery:(x.nama+" "+(x.alamat||"")).trim(),languageCode:"id",maxResultCount:1,...(c.lat!=null?{locationBias:{circle:{center:{latitude:c.lat,longitude:c.lng},radius:20000}}}:{})}),r=(j.places||[])[0];
+  if(r){x.pid=r.id;x.gnama=[(r.displayName||{}).text,r.formattedAddress].filter(Boolean).join(", ")}else x.nomatch=true;n++}catch(err){const t=$("#wsst");if(t)t.textContent="Gagal menghubungkan ke Google Maps: "+err.message;break}}
+ WS.matching=false;if(n){await wsSave();if(location.hash==="#wisata")wsDraw()}}
+function wsFill(root,key){const els=root.querySelectorAll("[data-pid]");
+ if(!key){els.forEach(e=>e.innerHTML=wsNote(wsAdmin()?"Isi Google Maps API key agar foto tampil":"Foto belum tersedia"));return}
  if(!window.IntersectionObserver){els.forEach(e=>wsGPhotos(e,e.dataset.pid,key));return}
  const o=new IntersectionObserver(a=>a.forEach(x=>{if(x.isIntersecting){o.unobserve(x.target);wsGPhotos(x.target,x.target.dataset.pid,key)}}),{rootMargin:"300px"});els.forEach(e=>o.observe(e))}
-function wsPhotoBox(s){const f=(s.foto||[]).map(u=>`<figure><img loading="lazy" src="${esc(u)}" alt="Foto ${esc(s.nama)}" onerror="this.parentNode.remove()"></figure>`).join("");return f||s.pid?`<div class="wsph"${s.pid?` data-pid="${esc(s.pid)}"`:""}>${f}</div>`:""}
+function wsPhotoBox(s){return s.pid?`<div class="wsph" data-pid="${esc(s.pid)}"></div>`:`<div class="wsph">${wsNote(wsAdmin()?"Belum terhubung ke Google Maps":"Foto belum tersedia")}</div>`}
 const wsQ=s=>s.lat!=null&&!s.pid?s.lat+","+s.lng:(s.nama+" "+(s.alamat||"")).trim();
 const wsEmbed=q=>"https://maps.google.com/maps?q="+encodeURIComponent(q)+"&z=15&hl=id&output=embed";
 const wsOpen=s=>gMapLink(s.maps)||"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(wsQ(s))+(s.pid?"&query_place_id="+encodeURIComponent(s.pid):"");
@@ -1472,20 +1482,20 @@ function wsDraw(){const e=ev(),L=e.wisata,p=gMapInfo(e.wpt||WS.pt),v=p.lat!=null
  $("#app").innerHTML=`<h2>Wisata Sekitar</h2><p class="mut">Daftar ini tampil di Halaman Tamu sebagai informasi untuk kontingen. <span id="wsst"></span></p>
  <div class="card"><b>Cari dari Google Maps</b>
  <label for="wskey">Google Maps API key (Places API New)</label><input id="wskey" value="${esc(db.gkey||"")}" autocomplete="off" onchange="db.gkey=this.value.trim();wsSave().then(wsDraw)">
- <p class="mut" style="font-size:13px;margin:4px 0 8px">Diperlukan untuk pencarian dan foto otomatis. Buat di Google Cloud Console, aktifkan <b>Places API (New)</b> dan penagihan. Key ini ikut terbaca di Halaman Tamu, jadi batasi ke alamat situs Anda (HTTP referrer), ke Places API (New) saja, dan pasang batas kuota harian.</p>
+ <p class="mut" style="font-size:13px;margin:4px 0 8px">Wajib diisi agar foto tampil, karena semua foto diambil langsung dari Google Maps. Buat di Google Cloud Console, aktifkan <b>Places API (New)</b> dan penagihan. Key ini ikut terbaca di Halaman Tamu, jadi batasi ke alamat situs Anda (HTTP referrer), ke Places API (New) saja, dan pasang batas kuota harian.</p>
  <div class="row"><div style="flex:2"><label for="wsc">Titik venue (link Google Maps atau koordinat)</label><input id="wsc" value="${esc(e.wpt||WS.pt||"")}" placeholder="-6.5971, 106.8060" onchange="ev().wpt=this.value.trim();save();wsDraw()"></div>
  <div><label for="wsk">Kategori</label><select id="wsk">${Object.entries(WSK).map(([k,x])=>`<option value="${k}">${x[0]}</option>`).join("")}</select></div><div><label for="wsr">Radius</label><select id="wsr"><option value="3000">3 km</option><option value="5000" selected>5 km</option><option value="10000">10 km</option><option value="25000">25 km</option></select></div></div>
  <p style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0 0"><button class="r" onclick="wsSearch()">Cari tempat terdekat</button><a href="https://www.google.com/maps/search/${near}" target="_blank" rel="noopener">Cari manual di Google Maps</a></p>
  <div id="wsres">${wsResHtml()}</div></div>
- <div class="card"><b>Tambah manual (tanpa API key)</b>
+ <div class="card"><b>Tambah dengan nama</b>
  <div class="row"><div><label for="wsn">Nama tempat</label><input id="wsn" maxlength="100"></div><div><label for="wsm">Link Google Maps atau koordinat</label><input id="wsm"></div></div>
  <label for="wsa">Alamat (opsional)</label><input id="wsa" maxlength="200"><p style="margin:12px 0 0"><button class="g" onclick="wsAddManual()">Tambahkan tempat</button></p></div>
  <div class="card"><b>Ditampilkan ke kontingen (${L.length}/12)</b>${L.length?L.map((s,n)=>`<div class="wsitem"><b>${n+1}. ${esc(s.nama)}</b> <span class="mut">${esc(wsKm(s,v))}</span><div class="mut" style="font-size:13px">${esc(s.alamat||"")}</div>
  ${wsPhotoBox(s)}<details><summary>Lihat peta</summary><iframe class="wsmap" title="Peta ${esc(s.nama)}" loading="lazy" src="${esc(wsEmbed(wsQ(s)))}"></iframe></details>
+ ${s.gnama?`<div class="mut" style="font-size:13px">Foto diambil dari: ${esc(s.gnama)}</div>`:""}
  <label for="wsd${n}">Keterangan untuk kontingen</label><textarea id="wsd${n}" maxlength="400" onchange="ev().wisata[${n}].ket=this.value.trim();wsSave()">${esc(s.ket||"")}</textarea>
- <label for="wsf${n}">Foto cadangan (maks. 4, dipakai bila foto Google Maps tidak ada, disimpan di folder Penginapan)</label><input id="wsf${n}" type="file" accept="image/*" multiple onchange="wsUpload(this,'${s.id}')">
- <p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0">${(s.foto||[]).length?`<button class="g" onclick="ev().wisata[${n}].foto=[];wsSave().then(wsDraw)">Hapus foto cadangan</button>`:""}<button class="g" onclick="wsDel(${n})">Hapus tempat</button></p></div>`).join(""):'<div class="empty">Belum ada tempat. Cari atau tambahkan di atas.</div>'}</div>`;
- wsFill($("#app"),db.gkey)}
+ <p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0"><button class="g" onclick="wsDel(${n})">Hapus tempat</button></p></div>`).join(""):'<div class="empty">Belum ada tempat. Cari atau tambahkan di atas.</div>'}</div>`;
+ wsFill($("#app"),db.gkey);wsMatch()}
 function wsResHtml(){return WS.res.map((r,n)=>{const has=ev().wisata.some(s=>s.pid===r.pid);return `<div class="wsitem"><b>${esc(r.nama)}</b> <span class="mut">${r.rating?"★ "+r.rating:""}</span><div class="mut" style="font-size:13px">${esc(r.alamat)}</div>${wsPhotoBox(r)}<button class="g" ${has?"disabled":""} onclick="wsPick(${n})">${has?"Sudah ditambahkan":"Tambahkan"}</button></div>`}).join("")}
 async function wsSearch(){if(WS.busy)return;const key=db.gkey,c=gMapInfo($("#wsc").value),box=$("#wsres"),k=$("#wsk").value;
  if(!key){alert("Isi Google Maps API key dulu, atau gunakan Tambah manual.");return}if(c.lat==null){alert("Isi titik venue dengan koordinat atau link Google Maps yang lengkap.");return}
@@ -1500,11 +1510,6 @@ function wsPick(n){if(wsAdd(WS.res[n]))wsDraw()}
 function wsAddManual(){const nama=$("#wsn").value.trim(),t=$("#wsm").value.trim(),m=gMapInfo(t);if(!nama){alert("Isi nama tempat.");return}if(t&&!m.link&&m.lat==null){alert("Link Google Maps atau koordinat tidak dikenali.");return}
  if(wsAdd({nama,alamat:$("#wsa").value.trim(),kat:"wisata",maps:m.link,lat:m.approx?null:m.lat,lng:m.approx?null:m.lng,pid:"",rating:null}))wsDraw()}
 function wsDel(n){if(!confirm("Hapus tempat ini dari daftar?"))return;ev().wisata.splice(n,1);wsSave();wsDraw()}
-async function wsUpload(inp,id){const files=[...inp.files];inp.value="";const s=ev().wisata.find(x=>x.id===id);if(!s)return;
- if(!driveOK("penginapan")){alert("Atur link folder Penginapan di Pengaturan › Google Drive dulu.");return}
- for(const f of files){if((s.foto=s.foto||[]).length>=4){alert("Maksimal 4 foto.");break}
-  try{$("#wsst").textContent="Mengunggah "+f.name+"…";const blob=await(await fetch(await gImg(f,1600,900000))).blob(),r=await driveSend("penginapan",{name:"Wisata - "+s.nama+" - "+Date.now()+".jpg",mime:"image/jpeg",data:await blobB64(blob),share:true});drvLog("penginapan",r);s.foto.push("https://drive.google.com/thumbnail?id="+r.id+"&sz=w1400")}catch(x){alert(x.message)}}
- save();wsDraw();wsSave()}
 
 /* ---------- Pengaturan: Maskot ---------- */
 function mascotPage(){const e=ev(),m=e.maskot||{},ok=driveOK("maskot");
