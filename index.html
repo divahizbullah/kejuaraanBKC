@@ -243,7 +243,7 @@ button:disabled{opacity:.55;cursor:not-allowed}.gerr{color:var(--reddk);margin:1
 .gnote{background:#f2f4f7;border-radius:12px;padding:10px 12px;font-size:14px;color:#3a4558;white-space:pre-line;overflow-wrap:anywhere;margin:0 0 6px}
 .gact{display:flex;gap:10px;margin-top:16px}.gact button{flex:1}
 .gmine{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}.gmine:first-of-type{border-top:0}.gmine>div{flex:1;min-width:200px}
-.gstep{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}.gstep>b{display:block;margin-bottom:4px}.gstep .gnote{margin:8px 0}.gok{color:var(--ok);font-weight:600}.gtotal{background:#fff7e6;border:1px solid #f3dca6;border-radius:12px;padding:10px 12px;margin-top:12px}
+.gstep{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}.gstep>b{display:block;margin-bottom:4px}.gstep .gnote{margin:8px 0}.gok{color:var(--ok);font-weight:600}.gtotal{background:#fff7e6;border:1px solid #f3dca6;border-radius:12px;padding:10px 12px;margin-top:12px}.gbox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px;background:#fafbfd}.gkr{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;gap:10px;align-items:end;margin-top:10px}.gkr label{margin-top:0}.gro{min-height:44px;border:1px solid var(--line);border-radius:10px;background:#eef1f6;padding:6px 10px;display:flex;flex-direction:column;justify-content:center}.gro small{color:var(--mut);font-size:11.5px;line-height:1.25}.gstp{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center}.gstp button{padding:0;min-height:44px;font-size:20px}.gstp output{text-align:center;font-weight:700;font-size:18px}@media(max-width:600px){.gkr{grid-template-columns:1fr 1fr}.gkr>div:nth-child(3){grid-column:1/-1}}
 @keyframes gfade{from{opacity:0}}@keyframes gpop{from{transform:translateY(14px) scale(.97);opacity:0}}@keyframes gsheet{from{transform:translateY(48px);opacity:0}}
 @media(max-width:700px){.gbi{padding-top:8px;padding-bottom:8px}.gnav{order:3;flex:0 0 100%;margin:0 -6px}.gcta button,.gcta .gbtn{flex:1;text-align:center}.gfacts{grid-template-columns:1fr 1fr}.gfacts>div:first-child{grid-column:1/-1}#guest section.card{padding:16px}}
 @media(max-width:600px){#cmodal.gm{align-items:flex-end;padding:0}.gdlg{border-radius:22px 22px 0 0;max-width:none;max-height:94vh;animation:gsheet .25s ease}.gdh b{font-size:24px}.gdb{padding-bottom:calc(20px + env(safe-area-inset-bottom))}.gsteps{padding-left:16px;padding-right:16px}}
@@ -1454,13 +1454,44 @@ const gMaks=x=>Math.max(x.muat||0,x.maks||0);
 function gOrder(x){const n=id=>Math.max(0,Math.floor(Number(($("#"+id)||{}).value)||0)),j=gJenis(x),orang=n("bkn"),malam=j==="lama"?1:n("bkm"),units=j==="hotel"?n("bku"):j==="rumah"?1:orang,std=j==="hotel"&&x.muat?units*x.muat:0,cap=j==="hotel"&&x.muat?units*gMaks(x):0,extra=std?Math.max(0,orang-std):0,ebTot=extra*(Number(x.ebHarga)||0)*malam,base=j==="lama"?0:gTotal(x,units,malam,orang);return{j,orang,malam,units,std,cap,extra,ebTot,total:base>0?base+ebTot:0}}
 function gRoom(){const M=G.m,x=M&&G.lod[M.n];if(x&&x.muat&&!M.man){const k=Math.max(0,Math.floor(Number(($("#bku")||{}).value)||0));$("#bkn").value=k?k*x.muat:""}gCalc()}
 function gRebuild(){const M=G.m,x=M&&M.n>=0&&G.lod[M.n],sel=x&&$("#bku");if(!sel){gCalc();return}
+ if(x.muat&&gJenis(x)==="hotel"){gSync();return}
  const n=Math.max(0,Math.floor(Number(($("#bkn")||{}).value)||0)),mn=x.muat?Math.max(1,Math.ceil(n/gMaks(x))):1,hi=Math.min(gSisa(x),200);
  let cur=Number(sel.value||M.f.bku)||0;if(!M.rman||cur<mn)cur=mn;if(cur>hi)cur=hi;
  let h="";for(let k=mn;k<=hi;k++)h+=`<option value="${k}" ${k===cur?"selected":""}>${k} kamar${k===mn&&x.muat?" (sesuai jumlah peserta)":""}</option>`;
  sel.innerHTML=h;sel.disabled=!h;gCalc()}
+function gHotelStInit(x){const M=G.m;if(M.st)return;const mu=x.muat,k=Math.floor(Number(M.f.bku))||1,o=Math.floor(Number(M.f.bkn))||0;M.st={k,t:0,P:0};if(o>0){if(o>=k*mu)M.st.t=o-k*mu;else M.st.P=o}}
+function gHotelHtml(x){gHotelStInit(x);const s=G.m.st,sisa=gSisa(x),mu=x.muat,mk=gMaks(x),eb=mk-mu;
+ return `<div class="gbox"><label for="gpst" style="margin-top:0">Sudah tahu jumlah pesertanya? <span class="mut">Ketik di sini, kamar dan harga langsung dihitung (opsional)</span></label>
+ <input id="gpst" type="number" inputmode="numeric" min="1" max="${Math.min(1000,sisa*mk)}" step="1" placeholder="Contoh: 18" value="${s.P>0?s.P:""}" oninput="gPeserta(this.value)">
+ <div class="gkr"><div><label for="bku">Jumlah kamar <span class="mut">(tersedia ${sisa})</span></label><select id="bku" onchange="gKamar(this.value)"></select></div>
+ <div><label>Jumlah menginap <span class="mut">(otomatis)</span></label><div class="gro" id="gjm" aria-live="polite"></div></div>
+ ${eb>0?`<div><label>Tambah orang <span class="mut">(extra bed)</span></label><div class="gstp"><button type="button" class="g" id="gtm" onclick="gTambah(-1)" aria-label="Kurangi orang tambahan">−</button><output id="gtb">0</output><button type="button" class="g" id="gtp" onclick="gTambah(1)" aria-label="Tambah satu orang">+</button></div></div>`:""}</div>
+ <p class="gnote" id="gkn" aria-live="polite" style="margin-top:10px"></p><input type="hidden" id="bkn"></div>`}
+function gNorm(x){const s=G.m.st,mu=x.muat,mk=gMaks(x),sisa=gSisa(x),eb=mk-mu;s.P=s.P>0?Math.floor(s.P):0;
+ const kmin=s.P>0?Math.max(1,Math.ceil(s.P/mk)):1;s.k=Math.min(sisa,Math.max(kmin,Math.floor(s.k)||1));
+ if(!s.P)s.t=Math.max(0,Math.min(Math.floor(s.t)||0,s.k*eb))}
+function gSync(note){const M=G.m,x=M&&M.n>=0&&G.lod[M.n];if(!x||!M.st)return;gNorm(x);
+ const s=M.st,mu=x.muat,mk=gMaks(x),eb=mk-mu,sisa=gSisa(x),o=s.P>0?s.P:s.k*mu+s.t,ex=Math.max(0,o-s.k*mu),kmin=s.P>0?Math.max(1,Math.ceil(s.P/mk)):1,sel=$("#bku");
+ if(sel){let h="";for(let k=kmin;k<=Math.min(sisa,kmin+400);k++)h+=`<option value="${k}" ${k===s.k?"selected":""}>${k} kamar</option>`;sel.innerHTML=h||`<option value="${s.k}">${s.k} kamar</option>`;sel.value=String(s.k)}
+ const set=(id,fn)=>{const e=$("#"+id);if(e)fn(e)};
+ set("bkn",e=>e.value=o);
+ set("gjm",e=>e.innerHTML=`<b>${o} orang</b><small>${s.P>0?"sesuai peserta yang Anda ketik":s.k+" kamar × "+mu+" orang standar"+(s.t>0?" + "+s.t+" tambahan":"")}</small>`);
+ set("gtb",e=>e.textContent=ex);
+ const full=ex>=s.k*eb&&s.k>=sisa;set("gtm",e=>e.disabled=ex<=0);set("gtp",e=>e.disabled=full);
+ let msg=note||"";if(s.P>sisa*mk)msg=`Sisa ${sisa} kamar hanya muat maksimal ${sisa*mk} orang. Kurangi jumlah peserta atau pilih penginapan lain.`;
+ set("gkn",e=>{e.textContent=(msg?msg+"\n":"")+`Satu kamar standar ${mu} orang${eb>0?", maksimal "+mk+" orang dengan extra bed":" (tanpa extra bed)"}. Untuk ${s.k} kamar: maksimal ${s.k*mk} orang. Jika lebih, tambah kamar (sisa ${sisa} kamar).`;e.style.color=s.P>sisa*mk?"var(--reddk)":""});
+ gCalc()}
+function gKamar(v){const M=G.m;if(!M||!M.st)return;M.st.k=Number(v)||1;gSync()}
+function gPeserta(v){const M=G.m,x=M&&G.lod[M.n];if(!x||!M.st)return;const s=M.st,n=Math.floor(Number(v)||0);if(n>0){s.P=n;s.t=0;s.k=Math.ceil(n/x.muat)}else s.P=0;gSync()}
+function gTambah(d){const M=G.m,x=M&&G.lod[M.n];if(!x||!M.st)return;const s=M.st,mu=x.muat,eb=gMaks(x)-mu,sisa=gSisa(x);let note="";
+ if(s.P>0){s.t=Math.max(0,s.P-s.k*mu);s.P=0;const e=$("#gpst");if(e)e.value=""}
+ if(d>0){if(s.t<s.k*eb)s.t++;else if(s.k<sisa){s.k++;s.t=0;note="Melebihi kapasitas maksimum, jadi kamar otomatis ditambah satu menjadi "+s.k+" kamar."}else note="Kamar yang tersedia sudah habis, tidak bisa menambah orang lagi."}
+ else s.t=Math.max(0,s.t-1);
+ gSync(note)}
 function gCalc(){const M=G.m,t=$("#gtot");if(!M||!t||M.n<0)return;const x=G.lod[M.n],r=gOrder(x),s=gSisa(x);
+ if(r.j==="hotel"&&r.cap&&r.orang>r.cap){t.innerHTML=`<span class="gerr">Sisa ${s} kamar hanya muat maksimal ${s*gMaks(x)} orang. Kurangi jumlah peserta atau pilih penginapan lain.</span>`;return}
  if(r.j==="hotel"&&r.orang>0&&!r.units){t.innerHTML=`<span class="gerr">Sisa ${s} kamar hanya muat maksimal ${s*gMaks(x)} orang. Kurangi jumlah peserta atau pilih penginapan lain.</span>`;return}
- t.innerHTML=(r.j==="hotel"&&r.orang>0?`Kebutuhan: <b>${r.units} kamar</b> untuk ${r.orang} orang<br>`:"")+(r.total>0?`Total tagihan: <b>${rp(r.total)}</b><span class="mut"> · ${r.units} ${gUnit(x)}${r.j==="lama"?"":" × "+r.malam+" malam"}</span>`:"Total tagihan akan diinformasikan panitia.")+(r.extra>0?`<br><span class="mut">Termasuk ${r.extra} extra bed${x.ebHarga>0?" × "+rp(x.ebHarga)+" × "+r.malam+" malam = "+rp(r.ebTot):""}.</span>`:"")+(r.std?`<br><span class="mut">Kapasitas standar ${r.std} orang${r.cap>r.std?", maksimal "+r.cap+" orang dengan extra bed":""}.</span>`:"")}
+ t.innerHTML=(r.j==="hotel"&&r.orang>0?`Kebutuhan: <b>${r.units} kamar</b> untuk <b>${r.orang} orang</b>${r.std?` (${Math.min(r.orang,r.std)} standar${r.extra>0?" + "+r.extra+" extra bed":""})`:""}<br>`:"")+(r.total>0?`Total tagihan: <b>${rp(r.total)}</b><span class="mut"> · ${r.units} ${gUnit(x)}${r.j==="lama"?"":" × "+r.malam+" malam"}</span>`:"Total tagihan akan diinformasikan panitia.")+(r.extra>0?`<br><span class="mut">Termasuk ${r.extra} extra bed${x.ebHarga>0?" × "+rp(x.ebHarga)+" × "+r.malam+" malam = "+rp(r.ebTot):""}.</span>`:"")+(r.std?`<br><span class="mut">Kapasitas standar ${r.std} orang${r.cap>r.std?", maksimal "+r.cap+" orang dengan extra bed":""}.</span>`:"")}
 function gLines(bk){if(bk.layanan)return sLines(bk);const L=[["Penginapan",bk.lodging+(bk.jenis!=="lama"?" ("+(bk.jenis==="rumah"?"Rumah":"Hotel")+")":"")],["Pesanan",bk.jumlah+" "+bk.unit+(bk.jenis!=="lama"?" · "+bk.malam+" malam":"")]];if(bk.jenis!=="lama")L.push(["Jumlah orang",bk.orang+" orang"]);if(bk.extra>0)L.push(["Extra bed",bk.extra+" bed"+(bk.ebHarga>0?" × "+rp(bk.ebHarga)+" × "+bk.malam+" malam":"")]);L.push(["Harga",bk.harga>0?rp(bk.harga)+" / "+bk.satuan:"Hubungi panitia"],["Total tagihan",bk.total>0?rp(bk.total):"Diinformasikan panitia"]);return L}
 function gDone(M){const bk=M.bk,rek=(G.info&&G.info.rekening)||"",wa=gPic(bk.layanan||"lodging",bk).wa,
  msg=`Halo panitia, saya ${bk.pj} dari ${bk.kontingen}.\nKode pemesanan: ${bk.kode}\n${bk.layanan?SVN[bk.layanan]:"Penginapan"}: ${bk.lodging}\nPesanan: ${bk.jumlah} ${bk.unit}${bk.layanan?(bk.hari?", "+bk.hari+" "+(bk.satuan==="unit / trip"?"trip":"hari"):""):bk.jenis==="lama"?"":", "+bk.malam+" malam"}\nTotal: ${bk.total>0?rp(bk.total):"-"}\n${bk.proof?"Bukti transfer sudah saya unggah di halaman tamu.":"Berikut bukti transfer saya."}`;
@@ -1529,7 +1560,7 @@ function gMDraw(){const M=G.m,m=$("#cmodal");if(!M)return;
   <label for="bkh">No. WhatsApp penanggung jawab</label><input id="bkh" type="tel" inputmode="tel" required maxlength="30" autocomplete="tel" placeholder="08…" value="${v("bkh")}">
   <label for="bkt">Ketua kontingen</label><input id="bkt" required maxlength="100" value="${v("bkt")}">
   ${unitsHtml}
-  <label for="bkn">${j==="lama"?"Jumlah peserta":"Jumlah peserta yang menginap"}</label><input id="bkn" type="number" inputmode="numeric" min="1" max="${j==="lama"?Math.min(1000,s):j==="hotel"&&x.muat?Math.min(1000,s*gMaks(x)):1000}" step="1" required value="${v("bkn")||(j==="hotel"&&x.muat?x.muat:"")}" oninput="${j==="hotel"?"gRebuild()":"gCalc()"}">${j==="hotel"?`<label for="bku">Jumlah kamar <span class="mut">(otomatis sesuai peserta, bisa ditambah, maksimal sebanyak kamar yang masih tersedia)</span></label><select id="bku" onchange="G.m.rman=1;gCalc()"></select>`:""}`
+  ${j==="hotel"&&x.muat?gHotelHtml(x):`<label for="bkn">${j==="lama"?"Jumlah peserta":"Jumlah peserta yang menginap"}</label><input id="bkn" type="number" inputmode="numeric" min="1" max="${j==="lama"?Math.min(1000,s):j==="hotel"&&x.muat?Math.min(1000,s*gMaks(x)):1000}" step="1" required value="${v("bkn")||(j==="hotel"&&x.muat?x.muat:"")}" oninput="${j==="hotel"?"gRebuild()":"gCalc()"}">${j==="hotel"?`<label for="bku">Jumlah kamar <span class="mut">(otomatis sesuai peserta, bisa ditambah, maksimal sebanyak kamar yang masih tersedia)</span></label><select id="bku" onchange="G.m.rman=1;gCalc()"></select>`:""}`}
   ${j==="lama"?"":`<label for="bkm">Jumlah malam</label><input id="bkm" type="number" inputmode="numeric" min="1" max="30" step="1" required value="${v("bkm")||1}" oninput="gCalc()">`}
   <div class="gtotal" id="gtot" aria-live="polite"></div>
   <p id="bkx" role="alert" class="gerr"></p>
