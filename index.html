@@ -1800,7 +1800,7 @@ async function gCodeOrphan(k,bid){if(!CF.user||!bid)return false;
  try{const[a,b]=await Promise.all([GBOOK,GORD].map(c=>CF.fs.collection(c).doc(bid).get()));if(a.exists||b.exists)return false}catch(e){return false}
  try{await CF.fs.collection(GCODE).doc(k).delete()}catch(e){}return true}
 async function gMineCheck(){const gone=[],upd={};for(const x of gMine()){if(!G.info||x.ev!==G.info.ev)continue;
-  try{const s=await CF.fs.collection(GCODE).doc(x.kode).get();if(!s.exists||s.data().bid!==x.id)gone.push(x.id);else{const d=s.data(),n=pyList(d).length;upd[x.id]={pn:n,got:pySum(d),lunas:d.status==="lunas"||!!d.paid,total:Number(d.total)||x.total||0,proof:!!x.proof&&(x.proofAt||0)>=n}}}catch(e){if(e.code==="permission-denied")gone.push(x.id)}}
+  try{const s=await CF.fs.collection(GCODE).doc(x.kode).get();if(!s.exists||s.data().bid!==x.id)gone.push(x.id);else{const d=s.data(),n=pyList(d).length;upd[x.id]={pn:n,got:pySum(d),lunas:d.status==="lunas"||!!d.paid,total:Number(d.total)||x.total||0,proof:!!x.proof}}}catch(e){if(e.code==="permission-denied")gone.push(x.id)}}
  if(!gone.length&&!Object.keys(upd).length)return;try{localStorage.setItem(GMK,JSON.stringify(gMine().filter(x=>!gone.includes(x.id)).map(x=>upd[x.id]?Object.assign({},x,upd[x.id]):x)))}catch(e){}gMineDraw()}
 async function gLodList(evId){const s=await CF.fs.collection(GLOD).where("ev","==",evId).get();return gLodDocs(s)}
 
@@ -1936,15 +1936,14 @@ function gDone(M){const bk=M.bk,rek=(G.info&&G.info.rekening)||"",wa=gPic(bk.lay
  <p class="gnote">${gLines(bk).map(([a,b])=>`<b>${esc(a)}:</b> ${esc(b)}`).join("<br>")}</p>
  <div class="gstep"><b>1. Unduh bukti pemesanan</b><p class="mut" style="margin:0 0 8px">Simpan sebagai gambar. Tunjukkan saat registrasi dan sertakan saat transfer.</p><button class="r" onclick="gDlReceipt()">Unduh bukti pemesanan</button></div>
  <div class="gstep"><b>2. Transfer dan kirim bukti transfer</b>${bk.total>0?`<p style="margin:4px 0">Total yang harus dibayar: <b>${rp(bk.total)}</b></p>`:`<p style="margin:4px 0">Total tagihan akan diinformasikan panitia.</p>`}${rek?`<div class="gnote">${esc(rek)}</div>`:'<p class="mut" style="margin:4px 0">Nomor rekening akan diinformasikan panitia.</p>'}
-  ${bk.pn&&!bk.lunas?`<p class="gok" style="margin:8px 0 0">✓ Pembayaran diterima ${rp(bk.got||0)}${bk.total>0?", sisa "+rp(Math.max(0,bk.total-(bk.got||0))):""}. Unduh nota di kotak Konfirmasi pemesanan dengan kode Anda.</p>`:""}${bk.lunas?`<p class="gok" style="margin:8px 0 0">✓ Pembayaran sudah lunas. Unduh nota pelunasan di kotak Konfirmasi pemesanan dengan kode Anda.</p>`:bk.proof?`<p class="gok" style="margin:8px 0 0">✓ Bukti transfer sudah terkirim ke panitia. Pesanan dikonfirmasi setelah pembayaran diperiksa.</p>`:`<label for="gtf">Foto / screenshot bukti transfer</label><input id="gtf" type="file" accept="image/*"><p id="gpx2" role="alert" class="gerr"></p><button class="r" id="gtb" onclick="gProofSend()">Kirim bukti transfer</button>`}</div>
+  ${bk.pn&&!bk.lunas?`<p class="gok" style="margin:8px 0 0">✓ Pembayaran diterima ${rp(bk.got||0)}${bk.total>0?", sisa "+rp(Math.max(0,bk.total-(bk.got||0))):""}. Unduh nota di kotak Konfirmasi pemesanan dengan kode Anda.</p>`:""}${bk.lunas?`<p class="gok" style="margin:8px 0 0">✓ Pembayaran sudah lunas. Unduh nota pelunasan di kotak Konfirmasi pemesanan dengan kode Anda.</p>`:bk.proof&&!M.more?`<p class="gok" style="margin:8px 0 0">✓ ${bk.np>1?bk.np+" bukti transfer sudah terkirim":"Bukti transfer sudah terkirim"} ke panitia. Pesanan dikonfirmasi setelah pembayaran diperiksa.</p><button class="g" onclick="G.m.more=true;gMDraw()">Kirim bukti transfer lain (DP / pelunasan)</button>`:`<label for="gtf">Foto / screenshot bukti transfer</label><input id="gtf" type="file" accept="image/*"><p id="gpx2" role="alert" class="gerr"></p><button class="r" id="gtb" onclick="gProofSend()">Kirim bukti transfer</button>`}</div>
  <div class="gact">${wa?`<a class="gwa" style="flex:1;justify-content:center" href="${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Hubungi PIC ${(p=>p.label+(p.nama?" – "+esc(p.nama):""))(gPic(bk.layanan||"lodging",bk))}</a>`:""}<button class="g" onclick="gClose()">Selesai</button></div></div></div>`}
 async function gProofSend(){const M=G.m;if(!M||!M.bk||G.busy)return;const bk=M.bk,f=($("#gtf")||{files:[]}).files[0],er=$("#gpx2"),b=$("#gtb");
  if(!f){er.textContent="Pilih foto atau screenshot bukti transfer dulu.";return}
  G.busy=true;b.disabled=true;b.textContent="Mengirim…";er.textContent="";
- try{const img=await gImg(f,1400,700000);
-  await CF.fs.collection(GPROOF).doc(pfId(bk.id,(bk.pn||0)+1)).set({ev:G.info.ev,kode:bk.kode,kontingen:bk.kontingen,img,at:firebase.firestore.FieldValue.serverTimestamp()});
-  bk.proof=true;bk.proofAt=bk.pn||0;gMineSave(bk);G.busy=false;gMDraw()}
- catch(x){G.busy=false;er.textContent=x.code==="permission-denied"?"Pengiriman ditolak (mungkin bukti sudah pernah terkirim, atau Rules database belum diperbarui). Kirim lewat WhatsApp panitia.":(x.code?fbErr(x):x.message);b.disabled=false;b.textContent="Kirim bukti transfer"}}
+ try{const img=await gImg(f,1400,700000),n=await gPutProof(bk.id,bk.kode,bk.kontingen,G.info.ev,img,(bk.np||(bk.proof?1:0))+1);
+  bk.proof=true;bk.np=n;M.more=false;gMineSave(bk);G.busy=false;gMDraw()}
+ catch(x){G.busy=false;er.textContent=x.code==="permission-denied"?GPERM:(x.code?fbErr(x):x.message);b.disabled=false;b.textContent="Kirim bukti transfer"}}
 async function gDlReceipt(){const bk=G.m&&G.m.bk;if(!bk)return;try{const c=await gReceipt(bk);c.toBlob(bl=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="Bukti-Pemesanan-"+bk.kode+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)},"image/png")}catch(e){alert("Gagal membuat bukti pemesanan: "+e.message)}}
 async function gReceipt(bk){const i=G.info||{},W=720,P=36,S=2,F='"Barlow","Segoe UI",Arial,sans-serif',FC='"Barlow Condensed","Arial Narrow",sans-serif';
  try{await document.fonts.load('800 26px "Barlow Condensed"');await document.fonts.load('500 15px "Barlow"')}catch(e){}
@@ -2174,22 +2173,24 @@ function gKfDraw(){const r=$("#kfres");if(!r)return;const K=G.kf||{},d=K.d;
  r.innerHTML=`<p class="gnote"><b>Kode:</b> ${esc(d.kode)}<br><b>Kontingen:</b> ${esc(d.kontingen)}<br><b>Pesanan:</b> ${esc(d.lodging)}<br><b>Total tagihan:</b> ${tot>0?rp(tot):"Diinformasikan panitia"}${L.length?`<br><b>Sudah diterima:</b> ${rp(got)}${lunas?" (lunas)":tot>0?`<br><b>Sisa tagihan:</b> ${rp(Math.max(0,tot-got))}`:""}`:""}</p>${gPicHtml(gKind(d.lodging),gItemByLabel(d.lodging),true)}`+
  (L.length?`<div style="margin:8px 0">${L.map((x,k)=>`<div class="gmine"><div><b>${esc(pyLabel(L,k))}</b> · ${rp(x.jml)}<br><span class="mut">${x.tgl?fdate(x.tgl):""}</span></div><button class="r" onclick="gNotaDl(${k})">Unduh nota</button></div>`).join("")}</div>`:"")+
  (lunas?`<p class="gok" style="margin:8px 0">✓ Pembayaran sudah lunas dan dikonfirmasi panitia. Nota pelunasan bisa diunduh di atas.</p>`:d.status==="batal"?`<p class="gerr" style="margin:8px 0">Pesanan ini ditolak panitia. Hubungi PIC untuk penjelasan.</p>`:
- K.sent?`<p class="gok" style="margin:8px 0">✓ Bukti transfer sudah terkirim. ${L.length?"Nota pembayaran berikutnya":"Nota DP atau pelunasan"} tersedia di sini setelah panitia memeriksa dan mencatat pembayaran.</p><button class="g" onclick="gKfCheck()">Cek status lagi</button>`:
- `<label for="kff">${L.length?"Foto / screenshot bukti transfer pembayaran berikutnya":"Foto / screenshot bukti transfer"}</label><input id="kff" type="file" accept="image/*"><p id="kfx" role="alert" class="gerr"></p><button class="r" id="kfb" onclick="gKfSend()">Kirim bukti transfer</button>`)+(K.msg?`<p class="gerr" role="alert">${esc(K.msg)}</p>`:"")}
+ K.sent&&!K.more?`<p class="gok" style="margin:8px 0">✓ ${K.np>1?K.np+" bukti transfer sudah terkirim":"Bukti transfer sudah terkirim"}. ${L.length?"Nota pembayaran berikutnya":"Nota DP atau pelunasan"} tersedia di sini setelah panitia memeriksa dan mencatat pembayaran.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="g" onclick="gKfCheck()">Cek status lagi</button><button class="g" onclick="G.kf.more=true;gKfDraw()">Kirim bukti transfer lain (DP / pelunasan)</button></div>`:
+ `<label for="kff">${K.sent||L.length?"Foto / screenshot bukti transfer (DP atau pelunasan)":"Foto / screenshot bukti transfer"}</label><input id="kff" type="file" accept="image/*"><p id="kfx" role="alert" class="gerr"></p><button class="r" id="kfb" onclick="gKfSend()">Kirim bukti transfer</button>`)+(K.msg?`<p class="gerr" role="alert">${esc(K.msg)}</p>`:"")}
 async function gKfCheck(){const k=(($("#kfk")||{}).value||(G.kf&&G.kf.d&&G.kf.d.kode)||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,""),r=$("#kfres");
  if(!k){G.kf={msg:"Ketik kode pemesanan Anda dulu."};gKfDraw();return}
  r.textContent="Memeriksa…";
  try{const s=await CF.fs.collection(GCODE).doc(k).get();
   if(!s.exists||(G.info&&s.data().ev!==G.info.ev)||await gCodeOrphan(k,s.data().bid)){G.kf={msg:"Kode tidak terdaftar."};gMineCheck()}
-  else{const d=Object.assign({kode:k},s.data()),mine=gMine().find(x=>x.kode===k);{const n=pyList(d).length;G.kf={d,n,sent:!!(mine&&mine.proof&&(mine.proofAt||0)>=n)||!!(G.kf&&G.kf.d&&G.kf.d.kode===k&&G.kf.sent&&G.kf.n===n)}}}}
+  else{const d=Object.assign({kode:k},s.data()),mine=gMine().find(x=>x.kode===k);{const np=mine?(mine.np||(mine.proof?1:0)):0,pr=G.kf&&G.kf.d&&G.kf.d.kode===k?(G.kf.np||0):0,m=Math.max(np,pr);G.kf={d,np:m,sent:m>0}}}}
  catch(x){G.kf={msg:x.code==="permission-denied"?"Kode tidak terdaftar.":gErr(x)};gMineCheck()}gKfDraw()}
+const GPERM="Bukti belum bisa disimpan di database. Kemungkinan Rules database belum diperbarui oleh panitia. Kirim bukti ini lewat WhatsApp PIC dulu, lalu coba lagi nanti.";
+async function gPutProof(bid,kode,kont,evId,img,from){let last;for(let n=Math.max(1,from||1);n<=9;n++){try{await CF.fs.collection(GPROOF).doc(pfId(bid,n)).set({ev:evId,kode,kontingen:kont,img,at:firebase.firestore.FieldValue.serverTimestamp()});return n}catch(x){last=x;if(x.code!=="permission-denied")throw x}}throw last}
 async function gKfSend(){const K=G.kf;if(!K||!K.d||G.busy)return;const f=($("#kff")||{files:[]}).files[0],er=$("#kfx"),b=$("#kfb");
  if(!f){er.textContent="Pilih foto atau screenshot bukti transfer dulu.";return}
  G.busy=true;b.disabled=true;b.textContent="Mengirim…";er.textContent="";
- try{const img=await gImg(f,1400,700000),d=K.d;
-  await CF.fs.collection(GPROOF).doc(pfId(d.bid,pyList(d).length+1)).set({ev:d.ev,kode:d.kode,kontingen:d.kontingen,img,at:firebase.firestore.FieldValue.serverTimestamp()});
-  K.sent=true;K.n=pyList(d).length;const m=gMine().find(x=>x.kode===d.kode);if(m){m.proof=true;m.proofAt=K.n;gMineSave(m)}G.busy=false;gKfDraw()}
- catch(x){G.busy=false;if(x.code==="permission-denied"){K.sent=true;K.msg="Bukti untuk tahap pembayaran ini sudah pernah dikirim. Jika panitia baru mencatat pembayaran, tekan Cek pesanan lalu kirim bukti berikutnya.";gKfDraw()}else{er.textContent=x.code?fbErr(x):x.message;b.disabled=false;b.textContent="Kirim bukti transfer"}}}
+ try{const img=await gImg(f,1400,700000),d=K.d,n=await gPutProof(d.bid,d.kode,d.kontingen,d.ev,img,(K.np||0)+1);
+  K.sent=true;K.more=false;K.np=n;K.msg="";const m=gMine().find(x=>x.kode===d.kode);if(m){m.proof=true;m.np=n;gMineSave(m)}G.busy=false;gKfDraw()}
+ catch(x){G.busy=false;er.textContent=x.code==="permission-denied"?GPERM:(x.code?fbErr(x):x.message);b.disabled=false;b.textContent="Kirim bukti transfer"}}
+
 /* ===== Pembayaran bertahap: DP dan pelunasan, tiap pembayaran punya nota ===== */
 function pyList(b){return Array.isArray(b.pays)&&b.pays.length?b.pays:(b.paid?[{jml:b.paid.jml,tgl:b.paid.tgl,jenis:"lunas",no:b.paid.noKw}]:[])}
 function pySum(b){return pyList(b).reduce((a,x)=>a+(Number(x.jml)||0),0)}
