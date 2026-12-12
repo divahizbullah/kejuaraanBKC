@@ -1340,14 +1340,14 @@ function fbReload(){const n=$("#fbnote");if(n)n.style.display="none";CF.pending=
 async function fbAuthChanged(u){if(CF.boot)return;CF.user=u;CF.prof=null;CF.syncReady=false;if(CF.unsub){CF.unsub();CF.unsub=null}
  if(!u){CF.st="signedout";CF.msg="";cloudUI();profUI();if(CF.gate)return;guestShow();return}
  try{const ps=await CF.fs.doc("eams_users/"+u.uid).get();if(!ps.exists||ps.data().active!==true){fbDeny();return}CF.prof=ps.data()}catch(e){closeGate();guestHide();document.body.classList.remove("locked");fbFail(e);return}
- closeGate();guestHide();document.body.classList.remove("locked");profUI();nav();CF.st="syncing";CF.msg="";cloudUI();if(location.hash==="#database")dbPage();
+ closeGate();guestHide();document.body.classList.remove("locked");profUI();nav();route();CF.st="syncing";CF.msg="";cloudUI();if(location.hash==="#database")dbPage();
  if(CF.prof.mustChange)await fbForceChange();
  try{await fbFirstSync();CF.unsub=CF.fs.doc(FBPATH).onSnapshot(fbSnap,e=>fbFail(e))}catch(e){fbFail(e)}}
 async function fbFirstSync(){const m=await CF.fs.doc(FBPATH).get(),loc=fbMeta(),has=db.events.length>0||db.contacts.length>0||db.com.length>0;
  if(!m.exists){CF.rev=0;if(has){const k=await fbAsk("Database masih kosong","Unggah data dari perangkat ini ke database agar bisa dipakai bersama?",[["Unggah sekarang","r","up"],["Nanti","g","no"]]);if(k==="up")await cloudPush(true);else{CF.hold=true;CF.st="hold"}}else CF.st="ok";CF.syncReady=true;cloudUI();return}
  const r=m.data().rev||0;
  if(!has||(loc.rev>0&&loc.rev!==r&&!loc.dirty)){await cloudPull();CF.syncReady=true;return}
- if(loc.rev===r){CF.rev=r;CF.syncReady=true;if(loc.dirty)await cloudPush();else{CF.st="ok";cloudUI()}return}
+ if(loc.rev===r){CF.rev=r;CF.syncReady=true;if(loc.dirty)await cloudPush();else{CF.st="ok";cloudUI();if(!/^#(database|events|users)?$/.test(location.hash)&&!document.querySelector("#app input:focus,#app textarea:focus"))route()}return}
  const k=await fbAsk("Data berbeda","Database sudah berisi data, dan data di perangkat ini juga berbeda. Pilih data mana yang dipakai.",[["Pakai data database","r","pull"],["Timpa database dengan data perangkat ini","g","push"],["Nanti (jangan sinkron dulu)","g","no"]]);
  CF.rev=r;if(k==="pull")await cloudPull();else if(k==="push")await cloudPush(true);else{CF.hold=true;CF.st="hold";cloudUI()}CF.syncReady=true}
 function fbSnap(s){if(!s.exists||!CF.syncReady||CF.hold)return;const d=s.data();if(d.cid===CF.cid||(d.rev||0)<=CF.rev||CF.pushing)return;
