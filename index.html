@@ -2223,8 +2223,7 @@ function payBtn(src,i,o){if(o.paid)return`<button class="g" onclick="payNota('${
 function payTag(o){const L=pyList(o);if(!L.length)return"";if(o.paid)return'<br><span class="tag">Lunas</span><br><span class="mut">Masuk '+rp(pySum(o))+'</span>';const got=pySum(o),tot=Number(o.total)||0;return'<br><span class="tag">DP '+rp(got)+'</span>'+(tot>0?'<br><span class="mut">Sisa '+rp(Math.max(0,tot-got))+'</span>':"")}
 var PYS=null;
 function pyVal(){return Number(((document.getElementById("pyj")||{}).value||"").replace(/\D/g,""))||0}
-function pyMoney(el){const d=el.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"").slice(0,12),pos=el.selectionStart||0,before=el.value.slice(0,pos).replace(/\D/g,"").length;
- el.value=d?Number(d).toLocaleString("id-ID"):"";let n=0,c=0;for(;c<el.value.length&&n<before;c++)if(/\d/.test(el.value[c]))n++;try{el.setSelectionRange(c,c)}catch(e){}pyCheck()}
+function pyMoney(el){mnFmt(el);pyCheck()}
 function pyFill(){if(!PYS)return;$("#pyj").value=PYS.sisa.toLocaleString("id-ID");pyCheck()}
 function pyCheck(){if(!PYS)return;const t=$("#pyt");if(!t)return;const j=pyVal(),{tot,got,sisa}=PYS,w=$("#pyw"),ol=$("#pyol"),b=$("#pyb"),over=tot>0&&got+j>tot;
  t.textContent=j>0?"Terbilang: "+terbilang(j)+" rupiah"+(tot>0?" · akan dicatat sebagai "+(got+j>=tot?"Pelunasan":"DP"):""):"";
@@ -2304,14 +2303,45 @@ function pgRekap(src){const W=src==="or"?"penyedia":"hotel",e=ev(),arr=src==="or
  <div class="tw"><table><tr><th>${src==="or"?"Layanan":"Penginapan"}</th><th>Pesanan</th><th>Tagihan kontingen</th><th>Dana masuk</th><th>Belum masuk</th><th>Tagihan dari ${W}</th><th>Sudah dibayar</th><th>Sisa dibayar</th><th></th></tr>${R.map((g,i)=>`<tr><td><b>${esc(g.nama)}</b></td><td>${g.n}</td><td>${rp(g.tag)}</td><td>${rp(g.masuk)}</td><td>${rp(g.belum)}</td><td>${rp(g.bill)}${g.custom?' <span class="tag">diatur</span>':""}</td><td>${rp(g.keluar)}</td><td><b>${rp(g.sisa)}</b></td><td><button class="r" onclick="pgPay('${src}',${i})">Bayar ke ${W}</button> <button class="g" onclick="pgBill('${src}',${i})">Ubah tagihan</button></td></tr>`).join("")}</table></div>
  ${K.length?`<details style="margin-top:10px"><summary>Riwayat pembayaran ke ${W} (${K.length})</summary><div class="tw"><table><tr><th>Tanggal</th><th>Penerima</th><th>Jumlah</th><th>Keterangan</th><th></th></tr>${K.slice().reverse().map(x=>`<tr><td>${fdate(x.tgl)}</td><td>${esc(x.nama)}</td><td>${rp(x.jml)}</td><td>${esc(x.ket||"")}</td><td><button class="g" onclick="pgDel('${src}','${esc(x.id)}')">Hapus</button></td></tr>`).join("")}</table></div></details>`:""}</div>`}
 function pgRedraw(src){if(src==="or"){if(location.hash===ordHash())orDraw()}else if(location.hash==="#bookings")bkDraw()}
-function pgPay(src,i){const g=(PGR[src]||[])[i];if(!g)return;const W=src==="or"?"penyedia":"hotel";
- const v=prompt("Pembayaran ke "+W+": "+g.nama+"\nTagihan: "+rp(g.bill)+"\nSudah dibayar: "+rp(g.keluar)+"\nSisa: "+rp(g.sisa)+"\n\nJumlah dibayarkan sekarang (Rp):",g.sisa||"");if(v===null)return;
- const jml=Math.round(Number(String(v).replace(/\D/g,"")));if(!(jml>0)){alert("Jumlah tidak valid.");return}
- const ket=prompt("Keterangan (opsional), misalnya DP ke "+W+", pelunasan, atau nomor bukti transfer:","");if(ket===null)return;
- const e=ev();e.keluar=e.keluar||[];e.keluar.push({id:uid(),src,k:g.k,nama:g.nama,jml,tgl:today(),ket:ket.trim().slice(0,100)});save();pgRedraw(src)}
-function pgBill(src,i){const g=(PGR[src]||[])[i];if(!g)return;const W=src==="or"?"penyedia":"hotel";
- const v=prompt("Tagihan dari "+W+" untuk "+g.nama+" (Rp).\nKosongkan untuk memakai total tagihan kontingen ("+rp(g.tag)+").",g.custom?g.bill:"");if(v===null)return;
- const e=ev();e.hotelBill=e.hotelBill||{};const t=String(v).replace(/\D/g,"");if(!t)delete e.hotelBill[g.k];else e.hotelBill[g.k]=Math.round(Number(t));save();pgRedraw(src)}
+function mnFmt(el){const d=el.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"").slice(0,12),pos=el.selectionStart||0,before=el.value.slice(0,pos).replace(/\D/g,"").length;
+ el.value=d?Number(d).toLocaleString("id-ID"):"";let n=0,c=0;for(;c<el.value.length&&n<before;c++)if(/\d/.test(el.value[c]))n++;try{el.setSelectionRange(c,c)}catch(e){}}
+function mnVal(id){return Number((($("#"+id)||{}).value||"").replace(/\D/g,""))||0}
+function mnSet(id,n){const e=$("#"+id);if(e)e.value=n>0?Math.round(n).toLocaleString("id-ID"):""}
+function pgOpen(t,body){const m=$("#cmodal");m.className="gm";m.style.display="flex";m.onclick=e=>{if(e.target===m)bkProofClose()};
+ m.innerHTML=`<div class="gdlg" role="dialog" aria-modal="true" aria-labelledby="cmt"><div class="gdh"><b id="cmt">${esc(t)}</b><button class="gx" onclick="bkProofClose()" aria-label="Tutup">×</button></div><div class="gdb">${body}</div></div>`;
+ setTimeout(()=>{const e=m.querySelector("input");if(e){e.focus();const n=(e.value||"").length;try{e.setSelectionRange(n,n)}catch(x){}}},50)}
+const mnBox=(id,val,on)=>`<div style="display:flex;align-items:center;gap:8px"><b style="font-size:18px">Rp</b><input id="${id}" inputmode="numeric" autocomplete="off" placeholder="0" style="font-size:22px;font-weight:700" value="${val>0?Math.round(val).toLocaleString("id-ID"):""}" oninput="mnFmt(this);${on}"></div>`;
+var PGS=null;
+function pgChk(){const g=PGS;if(!g)return;const j=mnVal("pgj"),t=$("#pgt"),w=$("#pgw"),b=$("#pgb");if(!t)return;
+ t.textContent=j>0?"Terbilang: "+terbilang(j)+" rupiah":"";w.textContent=g.bill>0&&j>g.sisa?"Jumlah ini melebihi sisa tagihan ("+rp(g.sisa)+") sebesar "+rp(j-g.sisa)+". Pastikan sudah benar.":"";b.disabled=!(j>0)}
+function pgPay(src,i){const g=(PGR[src]||[])[i];if(!g)return;const W=src==="or"?"penyedia":"hotel";PGS={src,i,k:g.k,nama:g.nama,bill:g.bill,sisa:g.sisa};
+ pgOpen("Bayar ke "+W,`<p class="gnote"><b>${esc(g.nama)}</b><br>Tagihan dari ${W}: ${rp(g.bill)}<br>Sudah dibayar: ${rp(g.keluar)}<br>Sisa: ${rp(g.sisa)}<br>Dana masuk dari kontingen: ${rp(g.masuk)}</p>
+ <label for="pgj">Jumlah dibayarkan sekarang</label>${mnBox("pgj",g.sisa,"pgChk()")}
+ ${g.sisa>0?`<button class="g" style="margin-top:6px" onclick="mnSet('pgj',${g.sisa});pgChk()">Isi sisa tagihan (${rp(g.sisa)})</button>`:""}
+ <p id="pgt" class="mut" style="margin:6px 0 0;min-height:1.3em"></p>
+ <label for="pgd">Tanggal bayar</label><input id="pgd" type="date" value="${today()}">
+ <label for="pgk">Keterangan (opsional)</label><input id="pgk" maxlength="100" placeholder="DP ke ${W}, pelunasan, atau nomor bukti transfer">
+ <p id="pgw" role="alert" class="gerr" style="margin:8px 0 0"></p>
+ <div class="gact"><button class="r" id="pgb" onclick="pgPaySave()">Simpan pembayaran</button><button class="g" onclick="bkProofClose()">Batal</button></div>`);
+ const j=$("#pgj");if(j)j.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();if(!$("#pgb").disabled)pgPaySave()}};pgChk()}
+function pgPaySave(){const g=PGS;if(!g)return;const jml=mnVal("pgj");if(!(jml>0))return;
+ const e=ev();e.keluar=e.keluar||[];e.keluar.push({id:uid(),src:g.src,k:g.k,nama:g.nama,jml,tgl:$("#pgd").value||today(),ket:($("#pgk").value||"").trim().slice(0,100)});save();PGS=null;bkProofClose();pgRedraw(g.src)}
+function pbInfo(){const g=PGS;if(!g)return;const b=mnVal("pbj"),t=$("#pbt");if(!t)return;
+ t.textContent=b>0?"Terbilang: "+terbilang(b)+" rupiah"+(b<g.tag?" · potongan "+rp(g.tag-b)+" dari tagihan kontingen":b>g.tag?" · lebih besar "+rp(b-g.tag)+" dari tagihan kontingen":" · sama dengan tagihan kontingen"):"Kosong = ikuti tagihan kontingen otomatis"}
+function pbFromBill(){const g=PGS;if(!g)return;mnSet("pbp",Math.max(0,g.tag-mnVal("pbj")));pbInfo()}
+function pbFromCut(){const g=PGS;if(!g)return;mnSet("pbj",Math.max(0,g.tag-mnVal("pbp")));pbInfo()}
+function pbSet(n){mnSet("pbj",n);pbFromBill()}
+function pgBill(src,i){const g=(PGR[src]||[])[i];if(!g)return;const W=src==="or"?"penyedia":"hotel";PGS={src,i,k:g.k,nama:g.nama,tag:g.tag};
+ pgOpen("Tagihan dari "+W,`<p class="gnote"><b>${esc(g.nama)}</b><br>Tagihan ke kontingen: ${rp(g.tag)}<br>Dana masuk: ${rp(g.masuk)}<br>Sudah dibayar ke ${W}: ${rp(g.keluar)}</p>
+ <label for="pbj">Tagihan dari ${W}</label>${mnBox("pbj",g.bill,"pbFromBill()")}
+ <p class="mut" style="margin:4px 0 0">Awalnya sama dengan tagihan ke kontingen. Ubah nominalnya jika ${W} melakukan pemotongan atau penyesuaian.</p>
+ <label for="pbp">Potongan dari ${W}</label>${mnBox("pbp",Math.max(0,g.tag-g.bill),"pbFromCut()")}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="g" onclick="pbSet(${g.tag})">Samakan dengan tagihan kontingen</button><button class="g" onclick="pbSet(${g.masuk})">Samakan dengan dana masuk (${rp(g.masuk)})</button></div>
+ <p id="pbt" class="mut" style="margin:8px 0 0;min-height:1.3em"></p>
+ <div class="gact"><button class="r" onclick="pgBillSave()">Simpan tagihan</button><button class="g" onclick="bkProofClose()">Batal</button></div>`);
+ const j=$("#pbj");if(j)j.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();pgBillSave()}};pbInfo()}
+function pgBillSave(){const g=PGS;if(!g)return;const v=mnVal("pbj"),e=ev();e.hotelBill=e.hotelBill||{};
+ if(!v||v===g.tag)delete e.hotelBill[g.k];else e.hotelBill[g.k]=Math.round(v);save();PGS=null;bkProofClose();pgRedraw(g.src)}
 function pgDel(src,id){if(!confirm("Hapus catatan pembayaran ini?"))return;const e=ev();e.keluar=(e.keluar||[]).filter(x=>x.id!==id);save();pgRedraw(src)}
 
 const bkTime=t=>t&&t.toDate?t.toDate().toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
