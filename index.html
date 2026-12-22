@@ -590,12 +590,15 @@ function events(){const ee=EID&&db.events.find(x=>x.id===EID);if(!ee)EID=null;co
  <div><label>Tanggal pelaksanaan</label><input id="ed" type="date"></div><div><label>Tempat</label><input id="ep"></div></div>
  <div class="row"><div><label>Ketua panitia</label><input id="ec"></div><div><label>Sekretaris</label><input id="es"></div>
  <div><label>Alamat sekretariat / kontak</label><input id="ea"></div><div><label>Logo acara (opsional)</label><input id="el" type="file" accept="image/*"></div></div>
+ <div class="row"><div style="grid-column:1/-1"><label for="eg">Link pendaftaran kejuaraan (website lain, opsional)</label><input id="eg" type="url" inputmode="url" placeholder="https://contoh.com/pendaftaran"><p class="mut" style="margin:4px 0 0;font-size:13px">Jika diisi, tombol <b>Daftar Kejuaraan</b> muncul di Halaman Tamu dan membuka link ini di tab baru.</p></div></div>
  <p><button class="r" onclick="addEvent()">${EID?"Simpan perubahan":"Simpan kejuaraan"}</button>${EID?` <button class="g" onclick="editEvent(null)">Batal</button>`:""}</p></div>
  <div class="card">${rows?`<table><tr><th>Logo</th><th>Nama</th><th>Tanggal</th><th>Tempat</th><th></th></tr>${rows}</table>`:'<div class="empty">Belum ada kejuaraan. Isi formulir di atas untuk memulai.</div>'}</div>`;
- if(EID){const x=db.events.find(v=>v.id===EID),set=(i,v)=>{$("#"+i).value=v||""};set("en",x.name);set("eo",x.org);set("ed",x.date);set("ep",x.place);set("ec",x.chair);set("es",x.sec);set("ea",x.addr)}}
+ if(EID){const x=db.events.find(v=>v.id===EID),set=(i,v)=>{$("#"+i).value=v||""};set("en",x.name);set("eo",x.org);set("ed",x.date);set("ep",x.place);set("ec",x.chair);set("es",x.sec);set("ea",x.addr);set("eg",x.reg)}}
 function editEvent(id){EID=id;events();if(id)window.scrollTo(0,0)}
+function regUrl(u){u=String(u||"").trim();if(!u)return"";if(!/^https?:\/\//i.test(u))u="https://"+u;try{const x=new URL(u);return/^https?:$/.test(x.protocol)?x.href:""}catch(e){return""}}
 function addEvent(){const name=$("#en").value.trim();if(!name){alert("Nama kejuaraan wajib diisi.");return}
- const f=$("#el").files[0],ex=EID&&db.events.find(x=>x.id===EID),mk=logo=>{if(ex){Object.assign(ex,{name,org:$("#eo").value,date:$("#ed").value,place:$("#ep").value,chair:$("#ec").value,sec:$("#es").value,addr:$("#ea").value});if(logo)ex.logo=logo;EID=null;save();route();return}const e={id:uid(),name,org:$("#eo").value,date:$("#ed").value,place:$("#ep").value,chair:$("#ec").value,sec:$("#es").value,addr:$("#ea").value,logo};db.events.push(e);db.active=e.id;save();location.hash="dashboard";route()};
+ const reg=regUrl($("#eg").value);if($("#eg").value.trim()&&!reg){alert("Link pendaftaran tidak valid. Tempel alamat website lengkap, misalnya https://contoh.com/daftar");return}
+ const f=$("#el").files[0],ex=EID&&db.events.find(x=>x.id===EID),mk=logo=>{if(ex){Object.assign(ex,{name,org:$("#eo").value,date:$("#ed").value,place:$("#ep").value,chair:$("#ec").value,sec:$("#es").value,addr:$("#ea").value,reg});if(logo)ex.logo=logo;EID=null;save();try{if(ex.id===db.active&&typeof gSyncPub==="function")gSyncPub()}catch(x){}route();return}const e={id:uid(),name,org:$("#eo").value,date:$("#ed").value,place:$("#ep").value,chair:$("#ec").value,sec:$("#es").value,addr:$("#ea").value,reg,logo};db.events.push(e);db.active=e.id;save();location.hash="dashboard";route()};
  if(f){shrink(f).then(mk).catch(x=>alert(x.message))}else mk("")}
 async function setEvLogo(id,f){const e=db.events.find(x=>x.id===id);if(!e)return;try{e.logo=f?await shrink(f):""}catch(x){alert(x.message);return}save();route()}
 function setActive(id){db.active=id;save();route()}
@@ -1482,7 +1485,7 @@ new MutationObserver(pwEyes).observe(document.documentElement,{childList:true,su
 /* ===== Maskot & Wisata Sekitar ===== */
 const WSK={wisata:["Tempat wisata",["tourist_attraction","amusement_park","zoo","aquarium","museum","park"]],kuliner:["Kuliner",["restaurant","cafe"]],belanja:["Belanja",["shopping_mall"]],ibadah:["Tempat ibadah",["mosque","church","hindu_temple"]]};
 const WS={res:[],pt:null,busy:false},WSPH={};
-const gExtra=()=>({wisata:ev().wisata||[],maskot:ev().maskot||null,gkey:db.gkey||""});
+const gExtra=()=>({daftar:regUrl(ev().reg),wisata:ev().wisata||[],maskot:ev().maskot||null,gkey:db.gkey||""});
 async function gSyncPub(){try{if(!CF||!CF.user)return"Tersimpan di perangkat ini. Masuk ke database lalu buka Halaman Tamu dan klik Terbitkan.";
  const s=await CF.fs.doc(GPUB).get();if(!s.exists||s.data().ev!==db.active)return"Tersimpan. Akan tampil setelah kejuaraan ini diterbitkan di Halaman Tamu.";
  await CF.fs.doc(GPUB).update(gExtra());return"✓ Tersimpan dan sudah tampil di Halaman Tamu."}catch(x){return"Tersimpan di perangkat ini, tetapi gagal memperbarui Halaman Tamu: "+gErr(x)}}
@@ -1811,7 +1814,7 @@ function guestBack(){guestHide();route()}
 async function guestLoad(){const el=$("#guest");el.innerHTML='<div class="gload" role="status" aria-label="Memuat informasi acara"><img class="mkload" alt="Maskot acara" src="'+esc(mkSrc()||APPLOGO)+'" onerror="this.onerror=null;this.src=APPLOGO"></div>';G.err="";G.info=null;G.lod=[];G.svc=[];
  try{const s=await CF.fs.doc(GPUB).get();if(s.exists){G.info=s.data();mkSave(G.info.maskot&&G.info.maskot.img||"");G.lod=await gLodFirst(G.info.ev);try{G.svc=await gSvcList(G.info.ev)}catch(e2){G.svc=[]}}}catch(e){G.err=e.code==="permission-denied"?"Halaman acara belum dibuka oleh panitia.":fbErr(e)}
  if(document.body.classList.contains("guest")){guestDraw();gWatch();gMineCheck()}else gUnwatch()}
-function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc||i.proposal],["gnomor","Nomor",i.nomor||(i.nfoto||[]).length],["gjadwal","Jadwal",i.jadwal||(i.jfoto||[]).length],["gvenue","Venue",gHasVenue(i)],["gmaskot","Maskot",i.maskot&&i.maskot.img],["gkonf","Konfirmasi",1],["ginap","Penginapan",1],["gkonsumsi","Konsumsi",1],["gtrans","Transportasi",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)||gCpList(i).length],["gwisata","Wisata",(i.wisata||[]).length]].filter(x=>x[2]):[];
+function guestTop(){const i=G.info,l=i?[["gtentang","Acara",i.desc||i.proposal],["gdaftar","Daftar",regUrl(i.daftar)],["gnomor","Nomor",i.nomor||(i.nfoto||[]).length],["gjadwal","Jadwal",i.jadwal||(i.jfoto||[]).length],["gvenue","Venue",gHasVenue(i)],["gmaskot","Maskot",i.maskot&&i.maskot.img],["gkonf","Konfirmasi",1],["ginap","Penginapan",1],["gkonsumsi","Konsumsi",1],["gtrans","Transportasi",1],["gprop","Proposal",i.proposal],["gkontak","Kontak",i.kontak||gWa(i.wa)||gCpList(i).length],["gwisata","Wisata",(i.wisata||[]).length]].filter(x=>x[2]):[];
  return `<header class="gbar"><div class="gbi"><div class="mark" aria-hidden="true"><img src="${APPLOGO}" alt=""></div><b class="gname">${esc(i?i.name:"Karate Event")}</b>${G.preview?`<button class="r" onclick="guestBack()">Kembali ke panel</button>`:`<button class="g" onclick="guestLogin()">Masuk panitia</button>`}${l.length?`<nav class="gnav" aria-label="Menu halaman">${l.map(x=>`<a href="#${x[0]}" onclick="gGo('${x[0]}');return false">${x[1]}</a>`).join("")}</nav>`:""}</div></header>`}
 function guestLogin(){CF.gate=false;fbGate()}
 const gGo=id=>$("#"+id).scrollIntoView({behavior:"smooth"});
@@ -1826,7 +1829,7 @@ function gLodGrid(){return G.lod.some(x=>gSisa(x)>0)?`<div class="glist">${G.lod
     <button class="r" onclick="gOpen(${n})">${s?"Lihat foto &amp; pesan":"Lihat foto (sudah penuh)"}</button></div></article>`}).join("")}</div>`:G.lod.length?'<section class="card"><p style="margin:0">Semua penginapan dari panitia sudah penuh. Hubungi panitia untuk informasi lebih lanjut.</p></section>':'<section class="card"><p style="margin:0">Daftar penginapan belum tersedia.</p></section>'}
 function guestDraw(){const el=$("#guest"),i=G.info;
  if(!i){el.innerHTML=guestTop()+`<div class="gwrap"><div class="card"><h2>Informasi acara belum tersedia</h2><p style="margin:0 0 12px">${esc(G.err||"Panitia belum menerbitkan halaman acara. Silakan kembali lagi nanti.")}</p><button class="g" onclick="guestLoad()">Muat ulang</button></div></div>`;return}
- const days=i.date?Math.ceil((new Date(i.date+"T00:00")-new Date())/864e5):null,wa=gWa(i.wa),p=i.proposal,
+ const gReg=regUrl(i.daftar),days=i.date?Math.ceil((new Date(i.date+"T00:00")-new Date())/864e5):null,wa=gWa(i.wa),p=i.proposal,
  tx=(id,t,v)=>v?`<section class="card" ${id?`id="${id}"`:""}><h3>${t}</h3><div class="gtx">${esc(v)}</div></section>`:"";
  el.innerHTML=guestTop()+`
  <section class="ghero">${i.banner?`<img class="gbg" src="${esc(i.banner)}" alt="">`:""}<div class="gshade"></div><div class="gwrap">
@@ -1834,10 +1837,10 @@ function guestDraw(){const el=$("#guest"),i=G.info;
   ${i.logo?`<img class="glogo" src="${esc(i.logo)}" alt="Logo acara">`:""}
   <h1>${esc(i.name)}</h1>${i.org?`<p class="gorg">${esc(i.org)}</p>`:""}
   <div class="gfacts"><div><span>Tanggal</span><b>${i.date?fdate(i.date):"Segera diumumkan"}</b></div><div><span>Venue</span><b>${esc(i.place||"Segera diumumkan")}</b></div>${days!==null&&days>0?`<div><span>Hitung mundur</span><b>${days} hari lagi</b></div>`:days===0?`<div><span>Hitung mundur</span><b>Hari ini</b></div>`:""}</div>
-  <div class="gcta"><button class="r" onclick="gGo('glayanan')">Pesan layanan kontingen</button>${p?`<button class="g" onclick="gGo('gprop')">Unduh proposal</button>`:""}</div>
+  <div class="gcta">${gReg?`<a class="gbtn" href="${esc(gReg)}" target="_blank" rel="noopener">📝 Daftar Kejuaraan</a>`:""}<button class="r" onclick="gGo('glayanan')">Pesan layanan kontingen</button>${p?`<button class="g" onclick="gGo('gprop')">Unduh proposal</button>`:""}</div>
  </div></section>
  <div class="gwrap">
-  ${gMenuHtml()}${gAboutHtml(i)}${gMaskotHtml(i)}${gNomorHtml(i)}${gJadHtml(i)}${gVenueHtml(i)}
+  ${gMenuHtml()}${gAboutHtml(i)}${gReg?`<section class="card gdaftar" id="gdaftar"><h3>Pendaftaran kejuaraan</h3><p class="mut" style="margin:0 0 12px">Pendaftaran atlet dan kontingen dilakukan melalui website pendaftaran resmi. Klik tombol di bawah untuk membuka halaman pendaftaran.</p><a class="gbtn" href="${esc(gReg)}" target="_blank" rel="noopener">📝 Daftar Kejuaraan</a></section>`:""}${gMaskotHtml(i)}${gNomorHtml(i)}${gJadHtml(i)}${gVenueHtml(i)}
   <div class="gsh" id="ginap"><h2>Penginapan dari panitia</h2></div>${gPicHtml("lodging")}
   <div id="glodw">${gLodGrid()}</div>
   ${gSvcSection("konsumsi")}${gSvcSection("transport")}
