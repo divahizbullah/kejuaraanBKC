@@ -1942,7 +1942,7 @@ function gDone(M){const bk=M.bk,rek=(G.info&&G.info.rekening)||"",wa=gPic(bk.lay
  <p class="gnote">${gLines(bk).map(([a,b])=>`<b>${esc(a)}:</b> ${esc(b)}`).join("<br>")}</p>
  <div class="gstep"><b>1. Unduh bukti pemesanan</b><p class="mut" style="margin:0 0 8px">Simpan sebagai gambar. Tunjukkan saat registrasi dan sertakan saat transfer.</p><button class="r" onclick="gDlReceipt()">Unduh bukti pemesanan</button></div>
  <div class="gstep"><b>2. Transfer dan kirim bukti transfer</b>${bk.total>0?`<p style="margin:4px 0">Total yang harus dibayar: <b>${rp(bk.total)}</b></p>`:`<p style="margin:4px 0">Total tagihan akan diinformasikan panitia.</p>`}${rek?`<div class="gnote">${esc(rek)}</div>`:'<p class="mut" style="margin:4px 0">Nomor rekening akan diinformasikan panitia.</p>'}
-  ${bk.pn&&!bk.lunas?`<p class="gok" style="margin:8px 0 0">✓ Pembayaran diterima ${rp(bk.got||0)}${bk.total>0?", sisa "+rp(Math.max(0,bk.total-(bk.got||0))):""}. Unduh nota di kotak Konfirmasi pemesanan dengan kode Anda.</p>`:""}${bk.lunas?`<p class="gok" style="margin:8px 0 0">✓ Pembayaran sudah lunas. Unduh nota pelunasan di kotak Konfirmasi pemesanan dengan kode Anda.</p>`:bk.proof&&!M.more?`<p class="gok" style="margin:8px 0 0">✓ ${bk.np>1?bk.np+" bukti transfer sudah terkirim":"Bukti transfer sudah terkirim"} ke panitia. Pesanan dikonfirmasi setelah pembayaran diperiksa.</p><button class="g" onclick="G.m.more=true;gMDraw()">Kirim bukti transfer lain (DP / pelunasan)</button>`:`<label for="gtf">Foto / screenshot bukti transfer</label><input id="gtf" type="file" accept="image/*"><p id="gpx2" role="alert" class="gerr"></p><button class="r" id="gtb" onclick="gProofSend()">Kirim bukti transfer</button>`}</div>
+  ${bk.pn&&!bk.lunas?`<p class="gok" style="margin:8px 0 0">✓ Pembayaran diterima ${rp(bk.got||0)}${bk.total>0?", sisa "+rp(Math.max(0,bk.total-(bk.got||0))):""}. Unduh nota di kotak Konfirmasi pemesanan dengan kode Anda.</p>`:""}${bk.lunas?`<p class="gok" style="margin:8px 0 0">✓ Pembayaran sudah lunas. Unduh nota pelunasan di kotak Konfirmasi pemesanan dengan kode Anda.</p>`:bk.proof&&!M.more?`<p class="gok" style="margin:8px 0 0">✓ ${bk.np>1?bk.np+" bukti transfer sudah terkirim":"Bukti transfer sudah terkirim"} ke panitia. Batas 3 hari sejak memesan. Pesanan dikonfirmasi setelah pembaaran diperiksa.</p><button class="g" onclick="G.m.more=true;gMDraw()">Kirim bukti transfer lain (DP / pelunasan)</button>`:`<label for="gtf">Foto / screenshot bukti transfer</label><input id="gtf" type="file" accept="image/*"><p id="gpx2" role="alert" class="gerr"></p><button class="r" id="gtb" onclick="gProofSend()">Kirim bukti transfer</button>`}</div>
  <div class="gact">${wa?`<a class="gwa" style="flex:1;justify-content:center" href="${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Hubungi PIC ${(p=>p.label+(p.nama?" – "+esc(p.nama):""))(gPic(bk.layanan||"lodging",bk))}</a>`:""}<button class="g" onclick="gClose()">Selesai</button></div></div></div>`}
 async function gProofSend(){const M=G.m;if(!M||!M.bk||G.busy)return;const bk=M.bk,f=($("#gtf")||{files:[]}).files[0],er=$("#gpx2"),b=$("#gtb");
  if(!f){er.textContent="Pilih foto atau screenshot bukti transfer dulu.";return}
@@ -1974,7 +1974,7 @@ async function gReceipt(bk){const i=G.info||{},W=720,P=36,S=2,F='"Barlow","Segoe
   sec("Data pemesan",[["Kontingen",bk.kontingen],["Penanggung jawab",bk.pj],["No. WhatsApp",bk.hp||"-"],["Ketua kontingen",bk.ketua]]);
   sec("Rincian pesanan",gLines(bk),true);
   sec("Pembayaran",[["Status","Menunggu pembayaran dan konfirmasi panitia"],["Rekening",i.rekening||"Diinformasikan panitia"],["PIC konfirmasi",(p=>p.nama||p.hp?(p.nama||"Panitia")+(p.hp?" · "+p.hp:""):"Diinformasikan panitia")(gPic(bk.layanan||"lodging",bk))]]);
-  c.fillStyle="#657085";c.font=`13.5px ${F}`;wrap(c,"Transfer sesuai total tagihan, lalu unggah bukti transfer di halaman tamu atau kirim ke WhatsApp panitia dengan menyebut kode pemesanan. Pesanan dikonfirmasi setelah pembayaran diperiksa. Simpan bukti ini dan tunjukkan saat registrasi.",W-2*P).forEach(l=>{c.fillText(l,P,y);y+=20});
+  c.fillStyle="#657085";c.font=`13.5px ${F}`;wrap(c,"Transfer sesuai total tagihan, lalu unggah bukti transfer di halaman tamu atau kirim ke WhatsApp panitia dengan menyebut kode pemesanan. Batas 3 hari sejak memesan. Pesanan dikonfirmasi setelah pembaaran diperiksa. Simpan bukti ini dan tunjukkan saat registrasi.",W-2*P).forEach(l=>{c.fillText(l,P,y);y+=20});
   return y+P-10};
  const t=document.createElement("canvas");t.width=W*S;t.height=3000*S;const tc=t.getContext("2d");tc.setTransform(S,0,0,S,0,0);const H=Math.ceil(draw(tc,3000));
  const cv=document.createElement("canvas");cv.width=W*S;cv.height=H*S;const c=cv.getContext("2d");c.setTransform(S,0,0,S,0,0);draw(c,H);return cv}
@@ -1999,6 +1999,7 @@ function gMDraw(){const M=G.m,m=$("#cmodal");if(!M)return;
   body=`<form onsubmit="gSubmit(event)"><p class="gnote"><b>${esc(x.nama)}</b>${x.tipeNama?" — <b>"+esc(x.tipeNama)+"</b>":""} · ${esc(gPrice(x))} · sisa ${s} ${gUnit(x)}<br>Pesan Anda: ${esc(M.pesan)}</p>
   <label for="bkk">Nama kontingen</label><input id="bkk" required maxlength="100" autocomplete="organization" value="${v("bkk")}">
   <label for="bkp">Penanggung jawab</label><input id="bkp" required maxlength="100" autocomplete="name" value="${v("bkp")}">
+  <p class="note warn">Pesanan harus dibayar dan dikonfirmasi dalam 3 hari. Tanpa bukti transfer, pesanan terhapus otomatis. Setelah transfer, unggah bukti di halaman ini memakai kode pemesanan.</p>
   <label for="bkh">No. WhatsApp penanggung jawab</label><input id="bkh" type="tel" inputmode="tel" required maxlength="30" autocomplete="tel" placeholder="08…" value="${v("bkh")}">
   <label for="bkt">Ketua kontingen</label><input id="bkt" required maxlength="100" value="${v("bkt")}">
   ${unitsHtml}
@@ -2430,6 +2431,7 @@ function sMDraw(){const M=G.m,m=$("#cmodal"),x=gSvc(M.sid);if(!x){gClose();retur
   body=`<form onsubmit="sSubmit(event)"><p class="gnote"><b>${esc(x.nama)}</b> · ${esc(sPrice(x))}${s===null?"":" · sisa "+s+" "+u}</p>
   ${inp("sv_k","Nama kontingen",`required maxlength="100" autocomplete="organization" value="${v("sv_k")}"`)}
   ${inp("sv_p","Penanggung jawab",`required maxlength="100" autocomplete="name" value="${v("sv_p")}"`)}
+  <p class="note warn">Pesanan harus dibayar dan dikonfirmasi dalam 3 hari. Tanpa bukti transfer, pesanan terhapus otomatis. Setelah transfer, unggah bukti di halaman ini memakai kode pemesanan.</p>
   ${inp("sv_h","No. WhatsApp penanggung jawab",`type="tel" inputmode="tel" required maxlength="30" autocomplete="tel" placeholder="08…" value="${v("sv_h")}"`)}
   ${inp("sv_t","Ketua kontingen",`required maxlength="100" value="${v("sv_t")}"`)}
   ${inp("sv_j",t?"Jumlah unit kendaraan":"Jumlah "+esc(u)+" per hari",`type="number" inputmode="numeric" min="${x.min||1}" step="1" required value="${v("sv_j")}" oninput="sCalc()"`)}
@@ -2542,6 +2544,60 @@ function orXls(){const td=v=>`<td style="mso-number-format:'\\@'">${esc(v)}</td>
 fbInit();
 
 route();
+</script>
+<script>
+/* ===== Batas konfirmasi 3 hari: penginapan, konsumsi, transportasi ===== */
+const KF_HARI=3,KF_MULAI=Date.parse("2026-12-22T00:00:00+07:00"); /* pesanan lama dihitung 3 hari sejak tanggal ini */
+const kfBatas=o=>o.at&&o.at.seconds?Math.max(o.at.seconds*1000,KF_MULAI)+KF_HARI*864e5:Infinity;
+const kfTgl=t=>new Date(t).toLocaleString("id-ID",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const kfBayar=(o,bukti)=>bukti.has(o.id)||pyList(o).length>0; /* sudah ada bukti / pembayaran: tidak dihapus */
+let KFJ=false;
+async function kfSapu(){
+ if(KFJ||!CF.user||!CF.fs)return;KFJ=true;
+ try{
+  const e=db.active,get=c=>CF.fs.collection(c).where("ev","==",e).get({source:"server"});
+  const[pr,a,b]=await Promise.all([get(GPROOF),get(GBOOK),get(GORD)]); /* gagal baca = tidak ada yang dihapus */
+  const bukti=new Set(pr.docs.map(d=>d.id.split("_")[0])),tahan=[];let hapus=0;
+  for(const[col,snap]of[[GBOOK,a],[GORD,b]])for(const d of snap.docs){
+   const o=Object.assign({id:d.id},d.data());if(o.status!=="baru")continue;
+   if(kfBayar(o,bukti)){tahan.push(o);continue}
+   if(Date.now()<kfBatas(o))continue;
+   try{if(await kfHapus(col,o.id)){hapus++;await gCodeSync(o.id,null)}}catch(x){console.warn("Gagal hapus otomatis",o.id,x)}
+  }
+  kfInfo(tahan,hapus);
+ }catch(x){console.warn("Cek batas konfirmasi gagal",x)}
+ KFJ=false;
+}
+function kfHapus(col,id){return CF.fs.runTransaction(async tx=>{
+ const r=CF.fs.collection(col).doc(id),s=await tx.get(r);if(!s.exists)return false;
+ const c=s.data();if(c.status!=="baru"||pyList(c).length)return false;
+ if(col===GBOOK&&c.hold){ /* kembalikan stok penginapan */
+  const lr=CF.fs.collection(GLOD).doc(c.lodgingId),ls=await tx.get(lr);
+  if(ls.exists){const l=ls.data(),up={terisi:Math.max(0,(l.terisi||0)-c.jumlah)};
+   if(Array.isArray(l.kamar)&&l.kamar.length){const t=(l.kamar.find(k=>k.id===c.tipeId)||l.kamar[0]).id,isi=Object.assign({},l.isi);isi[t]=Math.max(0,(isi[t]||0)-c.jumlah);up.isi=isi}
+   tx.update(lr,up)}
+ }
+ tx.delete(r);return true})}
+function kfInfo(tahan,hapus){
+ let w=document.getElementById("kfw");
+ if(!tahan.length&&!hapus){if(w)w.remove();return}
+ if(!w){w=document.body.appendChild(document.createElement("div"));w.id="kfw";w.setAttribute("role","alert");
+  w.style.cssText="position:fixed;left:16px;bottom:16px;z-index:75;max-width:min(380px,calc(100vw - 32px));max-height:45vh;overflow:auto;background:#fff;color:#1b2130;border:2px solid #d1202f;border-radius:14px;padding:14px;font-size:14px;box-shadow:0 12px 32px rgba(0,0,0,.25)"}
+ const telat=tahan.filter(o=>Date.now()>=kfBatas(o)).length;
+ w.innerHTML=(tahan.length?`<b>${tahan.length} pesanan sudah kirim bukti transfer tetapi belum dikonfirmasi${telat?` (${telat} lewat batas)`:""}</b><ul style="margin:6px 0;padding-left:18px">${tahan.sort((x,y)=>kfBatas(x)-kfBatas(y)).map(o=>`<li><a href="#${o.tipe==="transport"?"ordtransport":o.tipe==="konsumsi"?"ordkonsumsi":"bookings"}">${esc(o.kontingen)} (${esc(o.id.slice(0,6).toUpperCase())})</a>, batas ${kfTgl(kfBatas(o))}</li>`).join("")}</ul>`:"")+(hapus?`<p style="margin:6px 0">${hapus} pesanan tanpa bukti transfer dihapus otomatis karena lewat ${KF_HARI} hari.</p>`:"")+`<button class="g" onclick="document.getElementById('kfw').remove()">Tutup</button>`;
+}
+function kfTandai(list){
+ const h=document.querySelector("#app h2");if(!h)return;
+ h.insertAdjacentHTML("afterend",`<div class="note warn"><b>Konfirmasi paling lambat ${KF_HARI} hari sejak pesanan masuk.</b><br>Pesanan tanpa bukti transfer terhapus otomatis setelah batas waktu (diproses saat aplikasi panitia dibuka). Pesanan yang sudah punya bukti atau pembayaran tidak dihapus, tetapi wajib segera dikonfirmasi.<br>Bukti yang dikirim lewat WhatsApp tidak terbaca sistem: <b>catat pembayarannya atau konfirmasi sebelum batas waktu.</b></div>`);
+ const bukti=new Set(Object.keys(BKP).map(k=>k.split("_")[0]));
+ document.querySelectorAll("#app table tr").forEach(tr=>{const c=tr.cells[0],k=c&&c.querySelector("b");if(!k)return;
+  const o=list.find(x=>x.id.slice(0,6).toUpperCase()===k.textContent);if(!o||o.status!=="baru"||!isFinite(kfBatas(o)))return;
+  const bayar=kfBayar(o,bukti),lewat=Date.now()>=kfBatas(o);
+  c.insertAdjacentHTML("beforeend",`<br><b style="color:#b3121f">${bayar?(lewat?"Lewat batas, segera konfirmasi!":"Ada bukti, konfirmasi sebelum "+kfTgl(kfBatas(o))):"Terhapus otomatis "+kfTgl(kfBatas(o))}</b>`);
+  if(bayar)tr.style.background="#fff1f1"});
+}
+{const a=bkDraw,b=orDraw;bkDraw=function(){a();kfTandai(BK)};orDraw=function(){b();kfTandai(OR)}}
+{let u=null;setInterval(()=>{const n=CF.user&&CF.user.uid;if(n!==u){u=n;if(n)kfSapu();else{const w=document.getElementById("kfw");if(w)w.remove()}}},3000);setInterval(kfSapu,6e5)}
 </script>
 </body>
 </html>
